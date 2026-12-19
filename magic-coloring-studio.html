@@ -912,6 +912,7 @@
       <button type="button" class="top-btn" id="btnPhotoOutline" title="拍照描繪外框線">📷 <span class="btn-label-hide-sm">拍照線稿</span></button>
       <button type="button" class="top-btn" id="btnViewMode" title="切換檢視縮放與拖曳移動模式">🔍 <span class="btn-label-hide-sm">檢視縮放</span></button>
       <button type="button" class="top-btn" id="btnFullscreen" title="切換全螢幕">⛶ <span class="btn-label-hide-sm">全螢幕</span></button>
+      <button type="button" class="top-btn btn-teal" id="btnInstallPwa" title="安裝為離線 App" style="display:none;">📲 <span class="btn-label-hide-sm">安裝 App</span></button>
     </div>
 
     <div class="bar-group">
@@ -1161,9 +1162,39 @@
   }
 
   /* =========================================================================
-   * 1. PWA Dynamic Icon, Blob Manifest & Safe Service Worker Registration
+   * 1. PWA Manifest, Icons & Safe Service Worker Registration
    * ========================================================================= */
   function initPwaAssets() {
+    const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+    if (isHttp) {
+      // Served over http(s) (e.g. GitHub Pages): use real static PWA files for full installability
+      const linkFav = document.createElement('link');
+      linkFav.rel = 'icon';
+      linkFav.type = 'image/png';
+      linkFav.href = './icon-192.png';
+      document.head.appendChild(linkFav);
+
+      const linkApple = document.createElement('link');
+      linkApple.rel = 'apple-touch-icon';
+      linkApple.href = './icon-192.png';
+      document.head.appendChild(linkApple);
+
+      const linkManifest = document.createElement('link');
+      linkManifest.rel = 'manifest';
+      linkManifest.href = './manifest.webmanifest';
+      document.head.appendChild(linkManifest);
+
+      try {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+      } catch (_) {
+        // Ignore registration failure cleanly
+      }
+      return;
+    }
+
+    // Fallback for standalone local file:// opening: dynamic offscreen icon + Blob manifest
     try {
       const renderIconDataUrl = (size) => {
         const c = document.createElement('canvas');
@@ -1265,16 +1296,6 @@
       document.head.appendChild(linkManifest);
     } catch (_) {
       // Safe fallback if Blob URLs are restricted
-    }
-
-    // Service Worker: only register under http: or https: so file:// never throws errors.
-    // 若部署至網頁伺服器並需離線快取，可另建獨立的 ./sw.js 檔案。
-    try {
-      if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      }
-    } catch (_) {
-      // Ignore registration failure cleanly
     }
   }
 
@@ -1387,6 +1408,7 @@
     btnPhotoOutline: document.getElementById('btnPhotoOutline'),
     btnViewMode: document.getElementById('btnViewMode'),
     btnFullscreen: document.getElementById('btnFullscreen'),
+    btnInstallPwa: document.getElementById('btnInstallPwa'),
     zoomFloatBar: document.getElementById('zoomFloatBar'),
     btnZoomOut: document.getElementById('btnZoomOut'),
     btnZoomReset: document.getElementById('btnZoomReset'),
@@ -3865,6 +3887,29 @@
     dom.btnFullscreen.addEventListener('click', () => {
       toggleFullscreen();
       playSfx('tap');
+    });
+
+    // PWA Install prompt handler
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      dom.btnInstallPwa.style.display = 'inline-flex';
+    });
+    dom.btnInstallPwa.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try {
+        await deferredInstallPrompt.userChoice;
+      } catch (_) {}
+      deferredInstallPrompt = null;
+      dom.btnInstallPwa.style.display = 'none';
+      playSfx('tap');
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      dom.btnInstallPwa.style.display = 'none';
+      showToast('已安裝為離線 App！');
     });
 
     // Zoom & pan view mode controls

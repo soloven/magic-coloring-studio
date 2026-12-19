@@ -1,0 +1,27 @@
+{
+  "name": "魔術不超線著色本 Magic Coloring Studio",
+  "short_name": "魔術著色本",
+  "description": "完全離線、智慧不超線的療癒親子著色本與拍照轉線稿遊戲",
+  "id": "./magic-coloring-studio.html",
+  "start_url": "./magic-coloring-studio.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "zh-Hant",
+  "background_color": "#eef2f7",
+  "theme_color": "#ff7b54",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
