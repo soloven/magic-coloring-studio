@@ -739,12 +739,116 @@
     justify-content: center;
   }
 
-  #photoPreviewCanvas, #cameraVideo {
+  #cameraVideo {
     width: 100%;
     height: 100%;
     object-fit: contain;
     display: block;
+    background: #111827;
+  }
+
+  #photoPreviewCanvas {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    display: block;
     background: #ffffff;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  .photo-left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .draw-surface-canvas {
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  .patch-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #f8fafc;
+    border: 1.5px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+
+  .patch-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .patch-btn.is-active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-dark);
+  }
+
+  .patch-tip {
+    font-size: 16px;
+    color: var(--text-sub);
+    margin: 0;
+  }
+
+  /* Custom Line-Art Studio Modal */
+  .text-input {
+    width: 100%;
+    min-height: 44px;
+    font-family: inherit;
+    font-size: 16px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-soft);
+    background: #ffffff;
+    color: var(--text-main);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .draw-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .draw-tool-btn.is-active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-dark);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .draw-editor-stage {
+    position: relative;
+    width: 100%;
+    max-width: 680px;
+    max-height: 52dvh;
+    aspect-ratio: 4 / 3;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 2px solid #cbd5e1;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    touch-action: none;
+  }
+
+  .draw-editor-stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
   }
 
   .preview-placeholder {
@@ -937,6 +1041,7 @@
     <div class="bar-group">
       <button type="button" class="top-btn" id="btnGallery" title="選圖庫與作品集">🖼️ <span>選圖庫</span></button>
       <button type="button" class="top-btn" id="btnPhotoOutline" title="拍照描繪外框線">📷 <span class="btn-label-hide-sm">拍照線稿</span></button>
+      <button type="button" class="top-btn" id="btnDrawOutline" title="自己繪製線稿並存圖">✏️ <span class="btn-label-hide-sm">自製線稿</span></button>
       <button type="button" class="top-btn" id="btnViewMode" title="切換檢視縮放與拖曳移動模式">🔍 <span class="btn-label-hide-sm">檢視縮放</span></button>
       <button type="button" class="top-btn" id="btnFullscreen" title="切換全螢幕">⛶ <span class="btn-label-hide-sm">全螢幕</span></button>
       <button type="button" class="top-btn btn-teal" id="btnInstallPwa" title="安裝為離線 App" style="display:none;">📲 <span class="btn-label-hide-sm">安裝 App</span></button>
@@ -1040,11 +1145,16 @@
         <div class="gallery-grid" id="builtinTemplateGrid"></div>
       </div>
       <div>
+        <h3 class="section-label" id="customTemplateHeading">✏️ 我的自訂線稿庫（可重複上色）</h3>
+        <div class="gallery-grid" id="customTemplateGrid"></div>
+      </div>
+      <div>
         <h3 class="section-label">我的自動存檔作品（點擊繼續上色）</h3>
         <div class="gallery-grid" id="savedArtworkGrid"></div>
       </div>
     </div>
     <div class="modal-footer">
+      <button type="button" class="btn-primary" id="btnGalleryToDraw">✏️ 自製新線稿</button>
       <button type="button" class="btn-teal" id="btnGalleryToPhoto">📷 拍照製作新線稿</button>
       <button type="button" id="btnCloseGalleryFooter">完成</button>
     </div>
@@ -1074,12 +1184,30 @@
       <div class="info-note" id="cameraEnvNotice" style="display:none;"></div>
 
       <div class="photo-layout">
-        <div class="preview-box" id="photoPreviewBox">
-          <video id="cameraVideo" autoplay playsinline muted style="display:none;"></video>
-          <canvas id="photoPreviewCanvas" style="display:none;"></canvas>
-          <div class="preview-placeholder" id="photoPlaceholder">
-            請點擊上方「📷 拍照」或「🖼️ 從相簿選圖」<br>
-            支援拍攝杯子、玩偶、玩具或紙本草稿，離線即時轉成閉合黑白線稿！
+        <div class="photo-left-col">
+          <div class="preview-box" id="photoPreviewBox">
+            <video id="cameraVideo" autoplay playsinline muted style="display:none;"></video>
+            <canvas id="photoPreviewCanvas" class="draw-surface-canvas" style="display:none;"></canvas>
+            <div class="preview-placeholder" id="photoPlaceholder">
+              請點擊上方「📷 拍照」或「🖼️ 從相簿選圖」<br>
+              支援拍攝杯子、玩偶、玩具或紙本草稿，離線即時轉成閉合黑白線稿！
+            </div>
+          </div>
+
+          <div class="patch-toolbar" id="photoPatchBar" style="display:none;">
+            <div class="patch-row" id="photoPatchToolGroup">
+              <button type="button" class="patch-btn is-active" data-patch-tool="pen">🖊️ 補黑線</button>
+              <button type="button" class="patch-btn" data-patch-tool="erase">🧽 擦雜線</button>
+              <button type="button" class="patch-btn" data-patch-tool="none">✋ 檢視</button>
+              <button type="button" id="btnPatchUndo" disabled>↩️ 復原</button>
+              <button type="button" id="btnPatchClear">🧹 清空修補</button>
+            </div>
+            <div class="slider-row">
+              <span style="font-size:16px; font-weight:600; white-space:nowrap;">修補線寬</span>
+              <input type="range" id="rangePatchSize" min="3" max="16" step="1" value="6" aria-label="修補線寬">
+              <span id="valPatchSize" style="font-size:16px; font-weight:700; min-width:44px; text-align:right;">6 px</span>
+            </div>
+            <p class="patch-tip">💡 直接在上方預覽圖拖曳，即可手動補齊邊緣缺口或擦掉多餘雜線！</p>
           </div>
         </div>
 
@@ -1130,12 +1258,59 @@
             <input type="checkbox" id="chkInvert">
             <span>反白／黑底白線反轉</span>
           </label>
+
+          <label class="check-field" for="chkSavePhotoToLibrary">
+            <input type="checkbox" id="chkSavePhotoToLibrary" checked>
+            <span>💾 鎖定時同時存到「我的自訂線稿庫」</span>
+          </label>
         </div>
       </div>
     </div>
     <div class="modal-footer">
       <button type="button" id="btnCancelPhoto">取消</button>
       <button type="button" class="btn-primary" id="btnLockOutline" disabled>✅ 鎖定外框，開始上色！</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Line-Art Studio Modal -->
+<div class="modal-backdrop is-hidden" id="drawOutlineModal" role="dialog" aria-modal="true" aria-labelledby="drawOutlineModalTitle">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title" id="drawOutlineModalTitle">✏️ 自製線稿工作室（畫完可存檔並上色）</h2>
+      <button type="button" id="btnCloseDrawOutline">✕ 關閉</button>
+    </div>
+    <div class="modal-body scrollable-panel">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+        <input type="text" class="text-input" id="inputCustomLineName" placeholder="輸入線稿名稱（例：我的小房子）" maxlength="24" style="flex:1; min-width:200px;">
+        <div class="slider-row" style="min-width:210px;">
+          <span style="font-size:16px; font-weight:600; white-space:nowrap;">線寬</span>
+          <input type="range" id="rangeCustomLineWidth" min="3" max="14" step="1" value="5" aria-label="自製線稿線寬">
+          <span id="valCustomLineWidth" style="font-size:16px; font-weight:700; min-width:44px; text-align:right;">5 px</span>
+        </div>
+      </div>
+
+      <div class="draw-toolbar" id="drawOutlineToolBar">
+        <button type="button" class="draw-tool-btn is-active" data-custom-tool="free">🖊️ 畫黑線</button>
+        <button type="button" class="draw-tool-btn" data-custom-tool="line">📏 直線</button>
+        <button type="button" class="draw-tool-btn" data-custom-tool="circle">⭕ 圓形</button>
+        <button type="button" class="draw-tool-btn" data-custom-tool="rect">⬜ 矩形</button>
+        <button type="button" class="draw-tool-btn" data-custom-tool="erase">🧽 橡皮擦</button>
+        <button type="button" id="btnCustomUndo" disabled>↩️ 復原</button>
+        <button type="button" class="btn-danger" id="btnCustomClear">🗑️ 清空</button>
+      </div>
+
+      <div class="draw-editor-stage" id="customLineStage">
+        <canvas id="customLineCanvas" class="draw-surface-canvas" width="800" height="600"></canvas>
+        <canvas id="customLinePreviewCanvas" width="800" height="600" style="pointer-events:none;"></canvas>
+      </div>
+
+      <p class="patch-tip">💡 畫出閉合的黑線輪廓，存成線圖後就能套用「魔術不超線」功能填色，也會收錄在圖庫中重複使用！</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btnCancelDrawOutline">取消</button>
+      <button type="button" class="btn-teal" id="btnSaveCustomLineOnly">💾 僅存到線稿庫</button>
+      <button type="button" class="btn-primary" id="btnSaveAndColorCustomLine">✅ 存成線圖並開始上色！</button>
     </div>
   </div>
 </div>
@@ -1361,6 +1536,7 @@
 
     undoStack: [],
     savedArtworks: [],
+    customTemplates: [],
     galleryCategory: 'all',
 
     // Pointer & stroke tracking
@@ -1392,7 +1568,24 @@
     photoInvert: false,
     photoHoldOriginal: false,
     photoProcessPending: false,
+    photoPatchTool: 'pen', // 'pen' | 'erase' | 'none'
+    photoPatchSize: 6,
+    photoPatchUndoStack: [],
+    isPhotoPatching: false,
+    photoPatchPointerId: null,
+    photoPatchLastPt: null,
+    photoSaveToLibrary: true,
     mediaStream: null,
+
+    // Custom line-art creator studio state
+    customTool: 'free', // 'free' | 'line' | 'circle' | 'rect' | 'erase'
+    customLineWidth: 5,
+    customUndoStack: [],
+    isCustomDrawing: false,
+    customPointerId: null,
+    customStartPt: null,
+    customLastPt: null,
+    customEditorInited: false,
 
     // Zoom & pan view mode state
     viewMode: false,
@@ -1435,6 +1628,7 @@
 
     btnGallery: document.getElementById('btnGallery'),
     btnPhotoOutline: document.getElementById('btnPhotoOutline'),
+    btnDrawOutline: document.getElementById('btnDrawOutline'),
     btnViewMode: document.getElementById('btnViewMode'),
     btnFullscreen: document.getElementById('btnFullscreen'),
     btnInstallPwa: document.getElementById('btnInstallPwa'),
@@ -1467,9 +1661,12 @@
     btnCloseGallery: document.getElementById('btnCloseGallery'),
     btnCloseGalleryFooter: document.getElementById('btnCloseGalleryFooter'),
     btnGalleryToPhoto: document.getElementById('btnGalleryToPhoto'),
+    btnGalleryToDraw: document.getElementById('btnGalleryToDraw'),
     builtinGalleryHeading: document.getElementById('builtinGalleryHeading'),
     galleryCategoryBar: document.getElementById('galleryCategoryBar'),
     builtinTemplateGrid: document.getElementById('builtinTemplateGrid'),
+    customTemplateHeading: document.getElementById('customTemplateHeading'),
+    customTemplateGrid: document.getElementById('customTemplateGrid'),
     savedArtworkGrid: document.getElementById('savedArtworkGrid'),
 
     photoModal: document.getElementById('photoModal'),
@@ -1495,7 +1692,28 @@
     chkDespeckle: document.getElementById('chkDespeckle'),
     chkStrongClose: document.getElementById('chkStrongClose'),
     chkInvert: document.getElementById('chkInvert'),
+    chkSavePhotoToLibrary: document.getElementById('chkSavePhotoToLibrary'),
+    photoPatchBar: document.getElementById('photoPatchBar'),
+    photoPatchToolGroup: document.getElementById('photoPatchToolGroup'),
+    btnPatchUndo: document.getElementById('btnPatchUndo'),
+    btnPatchClear: document.getElementById('btnPatchClear'),
+    rangePatchSize: document.getElementById('rangePatchSize'),
+    valPatchSize: document.getElementById('valPatchSize'),
     btnLockOutline: document.getElementById('btnLockOutline'),
+
+    drawOutlineModal: document.getElementById('drawOutlineModal'),
+    btnCloseDrawOutline: document.getElementById('btnCloseDrawOutline'),
+    btnCancelDrawOutline: document.getElementById('btnCancelDrawOutline'),
+    inputCustomLineName: document.getElementById('inputCustomLineName'),
+    rangeCustomLineWidth: document.getElementById('rangeCustomLineWidth'),
+    valCustomLineWidth: document.getElementById('valCustomLineWidth'),
+    drawOutlineToolBar: document.getElementById('drawOutlineToolBar'),
+    btnCustomUndo: document.getElementById('btnCustomUndo'),
+    btnCustomClear: document.getElementById('btnCustomClear'),
+    customLineCanvas: document.getElementById('customLineCanvas'),
+    customLinePreviewCanvas: document.getElementById('customLinePreviewCanvas'),
+    btnSaveCustomLineOnly: document.getElementById('btnSaveCustomLineOnly'),
+    btnSaveAndColorCustomLine: document.getElementById('btnSaveAndColorCustomLine'),
 
     colorPickerModal: document.getElementById('colorPickerModal'),
     btnCloseColorPicker: document.getElementById('btnCloseColorPicker'),
@@ -1516,11 +1734,15 @@
   const lineCtx = dom.lineCanvas.getContext('2d', { willReadFrequently: true });
   const fxCtx = dom.fxCanvas.getContext('2d');
 
-  // Offscreen stroke buffer + BFS region mask buffer
+  // Offscreen stroke buffer + BFS region mask buffer + photo manual patch overlay
   const strokeRawCanvas = document.createElement('canvas');
   const strokeRawCtx = strokeRawCanvas.getContext('2d');
   const regionMaskCanvas = document.createElement('canvas');
   const regionMaskCtx = regionMaskCanvas.getContext('2d', { willReadFrequently: true });
+  const photoPatchCanvas = document.createElement('canvas');
+  const photoPatchCtx = photoPatchCanvas.getContext('2d', { willReadFrequently: true });
+  const customLineCtx = dom.customLineCanvas.getContext('2d', { willReadFrequently: true });
+  const customLinePreviewCtx = dom.customLinePreviewCanvas.getContext('2d');
 
   // Pre-allocated BFS & boundary arrays (re-allocated only when canvas pixel count changes)
   let wallMap = new Uint8Array(0);
@@ -1617,8 +1839,13 @@
     });
 
     // Block body scroll & pinch zoom, while allowing form controls & scrollable lists
+    // Always block touchmove on drawing canvases inside modals so mobile strokes stay smooth.
     document.addEventListener('touchmove', (e) => {
       if (e.touches && e.touches.length > 1) {
+        e.preventDefault();
+        return;
+      }
+      if (e.target && e.target.closest('.draw-surface-canvas')) {
         e.preventDefault();
         return;
       }
@@ -4317,7 +4544,93 @@
     dom.btnHoldOriginal.style.display = 'inline-flex';
     dom.btnLockOutline.disabled = false;
 
+    // Reset manual edge-repair overlay buffer to match scaled photo
+    photoPatchCanvas.width = w;
+    photoPatchCanvas.height = h;
+    photoPatchCtx.clearRect(0, 0, w, h);
+    AppState.photoPatchUndoStack = [photoPatchCtx.getImageData(0, 0, w, h)];
+    updatePatchUndoButton();
+    dom.photoPatchBar.style.display = 'flex';
+
     schedulePhotoOutlineRender();
+  }
+
+  function updatePatchUndoButton() {
+    dom.btnPatchUndo.disabled = AppState.photoPatchUndoStack.length <= 1;
+  }
+
+  function renderPhotoPreviewComposite() {
+    if (!AppState.photoSourceW || !AppState.photoSourceH) return;
+    const pctx = dom.photoPreviewCanvas.getContext('2d');
+    if (AppState.photoHoldOriginal && AppState.photoOriginalImageData) {
+      pctx.putImageData(AppState.photoOriginalImageData, 0, 0);
+      return;
+    }
+    if (AppState.photoOutputImageData) {
+      pctx.putImageData(AppState.photoOutputImageData, 0, 0);
+      pctx.drawImage(photoPatchCanvas, 0, 0);
+    }
+  }
+
+  function initPhotoPatchHandlers() {
+    const getPt = (e) => {
+      const rect = dom.photoPreviewCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return { x: 0, y: 0 };
+      return {
+        x: Math.max(0, Math.min(AppState.photoSourceW - 1, ((e.clientX - rect.left) / rect.width) * AppState.photoSourceW)),
+        y: Math.max(0, Math.min(AppState.photoSourceH - 1, ((e.clientY - rect.top) / rect.height) * AppState.photoSourceH))
+      };
+    };
+
+    const drawPatchSeg = (p0, p1) => {
+      photoPatchCtx.save();
+      photoPatchCtx.globalCompositeOperation = 'source-over';
+      photoPatchCtx.strokeStyle = AppState.photoPatchTool === 'erase' ? '#ffffff' : '#000000';
+      photoPatchCtx.lineWidth = AppState.photoPatchSize;
+      photoPatchCtx.lineCap = 'round';
+      photoPatchCtx.lineJoin = 'round';
+      photoPatchCtx.beginPath();
+      photoPatchCtx.moveTo(p0.x, p0.y);
+      photoPatchCtx.lineTo(p1.x, p1.y);
+      photoPatchCtx.stroke();
+      photoPatchCtx.restore();
+      renderPhotoPreviewComposite();
+    };
+
+    dom.photoPreviewCanvas.addEventListener('pointerdown', (e) => {
+      if (!AppState.photoGray || AppState.photoHoldOriginal || AppState.photoPatchTool === 'none') return;
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      AppState.isPhotoPatching = true;
+      AppState.photoPatchPointerId = e.pointerId;
+      const pt = getPt(e);
+      AppState.photoPatchLastPt = pt;
+      try { dom.photoPreviewCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+      drawPatchSeg(pt, { x: pt.x + 0.01, y: pt.y });
+    });
+
+    dom.photoPreviewCanvas.addEventListener('pointermove', (e) => {
+      if (!AppState.isPhotoPatching || e.pointerId !== AppState.photoPatchPointerId) return;
+      const pt = getPt(e);
+      if (AppState.photoPatchLastPt) {
+        drawPatchSeg(AppState.photoPatchLastPt, pt);
+      }
+      AppState.photoPatchLastPt = pt;
+    });
+
+    const endPatch = (e) => {
+      if (!AppState.isPhotoPatching || e.pointerId !== AppState.photoPatchPointerId) return;
+      AppState.isPhotoPatching = false;
+      AppState.photoPatchPointerId = null;
+      AppState.photoPatchLastPt = null;
+      try { dom.photoPreviewCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      const snap = photoPatchCtx.getImageData(0, 0, AppState.photoSourceW, AppState.photoSourceH);
+      AppState.photoPatchUndoStack.push(snap);
+      if (AppState.photoPatchUndoStack.length > 20) AppState.photoPatchUndoStack.shift();
+      updatePatchUndoButton();
+    };
+
+    dom.photoPreviewCanvas.addEventListener('pointerup', endPatch);
+    dom.photoPreviewCanvas.addEventListener('pointercancel', endPatch);
   }
 
   function handlePhotoFileSelected(file) {
@@ -4622,7 +4935,7 @@
       out32[i] = finalLines[i] ? 0xFF000000 : 0xFFFFFFFF;
     }
     AppState.photoOutputImageData = outImg;
-    pctx.putImageData(outImg, 0, 0);
+    renderPhotoPreviewComposite();
   }
 
   function schedulePhotoOutlineRender() {
@@ -4631,19 +4944,41 @@
     requestAnimationFrame(processPhotoOutlineNow);
   }
 
+  function addCustomTemplate(entry) {
+    AppState.customTemplates.unshift(entry);
+    if (AppState.customTemplates.length > 24) {
+      AppState.customTemplates.length = 24;
+    }
+    persistStorageState();
+  }
+
+  function makeCustomThumbDataUrl(lineSourceCanvas, w, h) {
+    const tw = 240;
+    const th = Math.max(120, Math.round((h / w) * tw));
+    const tc = document.createElement('canvas');
+    tc.width = tw;
+    tc.height = th;
+    const tctx = tc.getContext('2d');
+    tctx.fillStyle = '#ffffff';
+    tctx.fillRect(0, 0, tw, th);
+    tctx.drawImage(lineSourceCanvas, 0, 0, tw, th);
+    return tc.toDataURL('image/png');
+  }
+
   function lockPhotoOutlineToCanvas() {
     if (!AppState.photoOutputImageData) return;
     const w = AppState.photoSourceW;
     const h = AppState.photoSourceH;
 
-    // Build transparent-background line layer directly from binary black lines
-    const lineImg = lineCtx.createImageData(w, h);
-    const src32 = new Uint32Array(AppState.photoOutputImageData.data.buffer);
-    const dst32 = new Uint32Array(lineImg.data.buffer);
-    for (let i = 0; i < src32.length; i++) {
-      // If pixel is black (0xFF000000), keep pure black opaque; else transparent
-      dst32[i] = src32[i] === 0xFF000000 ? 0xFF000000 : 0x00000000;
-    }
+    // Merge auto-extracted black lines + manual edge-repair overlay before locking
+    const mergedLine = document.createElement('canvas');
+    mergedLine.width = w;
+    mergedLine.height = h;
+    const mctx = mergedLine.getContext('2d', { willReadFrequently: true });
+    mctx.putImageData(AppState.photoOutputImageData, 0, 0);
+    mctx.drawImage(photoPatchCanvas, 0, 0);
+
+    const lineImg = extractTransparentLineLayer(mctx, w, h);
 
     setLogicalCanvasSize(w, h);
     resetViewTransform(true);
@@ -4653,10 +4988,25 @@
 
     colorCtx.clearRect(0, 0, w, h);
 
+    const lineDataUrl = dom.lineCanvas.toDataURL('image/png');
+    const title = `📷 拍照線稿 ${AppState.customTemplates.length + 1}`;
+
+    if (AppState.photoSaveToLibrary) {
+      addCustomTemplate({
+        id: 'tpl_custom_' + Date.now(),
+        title,
+        lineDataUrl,
+        thumbDataUrl: makeCustomThumbDataUrl(dom.lineCanvas, w, h),
+        width: w,
+        height: h,
+        createdAt: Date.now()
+      });
+    }
+
     AppState.activeKind = 'photo';
     AppState.activeTemplateId = null;
-    AppState.activeTitle = '📷 自訂拍照線稿';
-    AppState.activeLineDataUrl = dom.lineCanvas.toDataURL('image/png');
+    AppState.activeTitle = title;
+    AppState.activeLineDataUrl = lineDataUrl;
     AppState.activeArtworkId = 'art_' + Date.now();
     AppState.undoStack = [];
     pushUndoSnapshot();
@@ -4664,7 +5014,194 @@
     closePhotoModal();
     playSfx('chime');
     scheduleAutoSave();
-    showToast('外框線已鎖定！現在可以放心上色囉');
+    showToast(AppState.photoSaveToLibrary ? '外框已鎖定並存入「我的自訂線稿庫」！' : '外框線已鎖定！現在可以放心上色囉');
+  }
+
+  /* =========================================================================
+   * 10B. Custom Line-Art Creator Studio & Reusable Line-Art Library
+   * ========================================================================= */
+  function updateCustomUndoButton() {
+    dom.btnCustomUndo.disabled = AppState.customUndoStack.length <= 1;
+  }
+
+  function resetCustomLineCanvas() {
+    const w = dom.customLineCanvas.width;
+    const h = dom.customLineCanvas.height;
+    customLineCtx.fillStyle = '#ffffff';
+    customLineCtx.fillRect(0, 0, w, h);
+    customLinePreviewCtx.clearRect(0, 0, w, h);
+    AppState.customUndoStack = [customLineCtx.getImageData(0, 0, w, h)];
+    updateCustomUndoButton();
+  }
+
+  function drawCustomShape(ctx, tool, p0, p1, lw) {
+    ctx.save();
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    if (tool === 'line') {
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+    } else if (tool === 'circle') {
+      const cx = (p0.x + p1.x) * 0.5;
+      const cy = (p0.y + p1.y) * 0.5;
+      const rx = Math.max(2, Math.abs(p1.x - p0.x) * 0.5);
+      const ry = Math.max(2, Math.abs(p1.y - p0.y) * 0.5);
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    } else if (tool === 'rect') {
+      const x = Math.min(p0.x, p1.x);
+      const y = Math.min(p0.y, p1.y);
+      const rw = Math.max(2, Math.abs(p1.x - p0.x));
+      const rh = Math.max(2, Math.abs(p1.y - p0.y));
+      ctx.roundRect(x, y, rw, rh, Math.min(12, rw * 0.15, rh * 0.15));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function initCustomLineEditor() {
+    if (AppState.customEditorInited) return;
+    AppState.customEditorInited = true;
+    resetCustomLineCanvas();
+
+    const getPt = (e) => {
+      const rect = dom.customLineCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return { x: 0, y: 0 };
+      return {
+        x: Math.max(0, Math.min(dom.customLineCanvas.width - 1, ((e.clientX - rect.left) / rect.width) * dom.customLineCanvas.width)),
+        y: Math.max(0, Math.min(dom.customLineCanvas.height - 1, ((e.clientY - rect.top) / rect.height) * dom.customLineCanvas.height))
+      };
+    };
+
+    const drawFreeSeg = (p0, p1) => {
+      customLineCtx.save();
+      customLineCtx.strokeStyle = AppState.customTool === 'erase' ? '#ffffff' : '#000000';
+      customLineCtx.lineWidth = AppState.customTool === 'erase' ? Math.max(12, AppState.customLineWidth * 2.8) : AppState.customLineWidth;
+      customLineCtx.lineCap = 'round';
+      customLineCtx.lineJoin = 'round';
+      customLineCtx.beginPath();
+      customLineCtx.moveTo(p0.x, p0.y);
+      customLineCtx.lineTo(p1.x, p1.y);
+      customLineCtx.stroke();
+      customLineCtx.restore();
+    };
+
+    dom.customLineCanvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      AppState.isCustomDrawing = true;
+      AppState.customPointerId = e.pointerId;
+      const pt = getPt(e);
+      AppState.customStartPt = pt;
+      AppState.customLastPt = pt;
+      try { dom.customLineCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+      if (AppState.customTool === 'free' || AppState.customTool === 'erase') {
+        drawFreeSeg(pt, { x: pt.x + 0.01, y: pt.y });
+      }
+    });
+
+    dom.customLineCanvas.addEventListener('pointermove', (e) => {
+      if (!AppState.isCustomDrawing || e.pointerId !== AppState.customPointerId) return;
+      const pt = getPt(e);
+      if (AppState.customTool === 'free' || AppState.customTool === 'erase') {
+        if (AppState.customLastPt) drawFreeSeg(AppState.customLastPt, pt);
+      } else {
+        customLinePreviewCtx.clearRect(0, 0, dom.customLinePreviewCanvas.width, dom.customLinePreviewCanvas.height);
+        drawCustomShape(customLinePreviewCtx, AppState.customTool, AppState.customStartPt, pt, AppState.customLineWidth);
+      }
+      AppState.customLastPt = pt;
+    });
+
+    const endStroke = (e) => {
+      if (!AppState.isCustomDrawing || e.pointerId !== AppState.customPointerId) return;
+      const pt = AppState.customLastPt || getPt(e);
+      if (AppState.customTool !== 'free' && AppState.customTool !== 'erase') {
+        customLinePreviewCtx.clearRect(0, 0, dom.customLinePreviewCanvas.width, dom.customLinePreviewCanvas.height);
+        drawCustomShape(customLineCtx, AppState.customTool, AppState.customStartPt, pt, AppState.customLineWidth);
+      }
+      AppState.isCustomDrawing = false;
+      AppState.customPointerId = null;
+      AppState.customStartPt = null;
+      AppState.customLastPt = null;
+      try { dom.customLineCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      const snap = customLineCtx.getImageData(0, 0, dom.customLineCanvas.width, dom.customLineCanvas.height);
+      AppState.customUndoStack.push(snap);
+      if (AppState.customUndoStack.length > 25) AppState.customUndoStack.shift();
+      updateCustomUndoButton();
+    };
+
+    dom.customLineCanvas.addEventListener('pointerup', endStroke);
+    dom.customLineCanvas.addEventListener('pointercancel', endStroke);
+  }
+
+  function loadCustomTemplate(tpl) {
+    if (!tpl || !tpl.lineDataUrl) return;
+    const w = tpl.width || 800;
+    const h = tpl.height || 600;
+    setLogicalCanvasSize(w, h);
+    resetViewTransform(true);
+    AppState.activeKind = 'photo';
+    AppState.activeTemplateId = null;
+    AppState.activeTitle = tpl.title || '✏️ 自訂線稿';
+    AppState.activeLineDataUrl = tpl.lineDataUrl;
+    AppState.activeArtworkId = 'art_' + Date.now();
+
+    restoreImageOnCanvas(lineCtx, tpl.lineDataUrl, w, h, () => {
+      buildWallMap();
+      colorCtx.clearRect(0, 0, w, h);
+      AppState.undoStack = [];
+      pushUndoSnapshot();
+      scheduleAutoSave();
+    });
+    showToast(`已載入自訂線稿「${AppState.activeTitle}」`);
+  }
+
+  function saveCustomLineArt(startColoring) {
+    const w = dom.customLineCanvas.width;
+    const h = dom.customLineCanvas.height;
+    const lineImg = extractTransparentLineLayer(customLineCtx, w, h);
+    const d = lineImg.data;
+    let inkPixels = 0;
+    for (let i = 3; i < d.length; i += 4) {
+      if (d[i] >= 96) {
+        inkPixels++;
+        if (inkPixels >= 10) break;
+      }
+    }
+    if (inkPixels < 10) {
+      showToast('請先畫出黑色線條再儲存喔！');
+      return;
+    }
+
+    const tmp = document.createElement('canvas');
+    tmp.width = w;
+    tmp.height = h;
+    tmp.getContext('2d').putImageData(lineImg, 0, 0);
+
+    const rawName = (dom.inputCustomLineName.value || '').trim();
+    const title = rawName ? `✏️ ${rawName}` : `✏️ 自製線稿 ${AppState.customTemplates.length + 1}`;
+    const entry = {
+      id: 'tpl_custom_' + Date.now(),
+      title,
+      lineDataUrl: tmp.toDataURL('image/png'),
+      thumbDataUrl: makeCustomThumbDataUrl(tmp, w, h),
+      width: w,
+      height: h,
+      createdAt: Date.now()
+    };
+    addCustomTemplate(entry);
+    playSfx('chime');
+
+    if (startColoring) {
+      loadCustomTemplate(entry);
+      closeDrawOutlineModal();
+      showToast(`已儲存「${title}」並鎖定開始上色！`);
+    } else {
+      showToast(`已將「${title}」存入我的自訂線稿庫！`);
+    }
   }
 
   /* =========================================================================
@@ -4684,23 +5221,32 @@
 
   function persistStorageState() {
     const payload = {
-      version: 1,
+      version: 2,
       activeArtworkId: AppState.activeArtworkId,
       customColors: AppState.customColors,
       soundEnabled: AppState.soundEnabled,
       regionLock: AppState.regionLock,
-      savedArtworks: AppState.savedArtworks
+      savedArtworks: AppState.savedArtworks,
+      customTemplates: AppState.customTemplates
     };
     const write = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     try {
       write();
     } catch (err) {
-      // Prune oldest non-active saved artworks if storage quota is exceeded
+      // Prune oldest non-active saved artworks first, then oldest custom templates if needed
       while (AppState.savedArtworks.length > 1) {
         const idx = AppState.savedArtworks.findIndex((a) => a.id !== AppState.activeArtworkId);
         if (idx === -1) break;
         AppState.savedArtworks.splice(idx, 1);
         payload.savedArtworks = AppState.savedArtworks;
+        try {
+          write();
+          return;
+        } catch (_) {}
+      }
+      while (AppState.customTemplates.length > 1) {
+        AppState.customTemplates.pop();
+        payload.customTemplates = AppState.customTemplates;
         try {
           write();
           return;
@@ -4862,6 +5408,66 @@
       card.append(thumbWrap, meta);
       dom.builtinTemplateGrid.appendChild(card);
     });
+
+    // Custom reusable line-art library
+    dom.customTemplateHeading.textContent = `✏️ 我的自訂線稿庫（${AppState.customTemplates.length}張，可重複上色）`;
+    dom.customTemplateGrid.innerHTML = '';
+    if (!AppState.customTemplates.length) {
+      const emptyCustom = document.createElement('p');
+      emptyCustom.style.color = 'var(--text-sub)';
+      emptyCustom.textContent = '還沒存過自訂線稿喔！點右上角「✏️ 自製線稿」或拍照鎖定後就會收錄在這裡。';
+      dom.customTemplateGrid.appendChild(emptyCustom);
+    } else {
+      AppState.customTemplates.forEach((tpl) => {
+        const card = document.createElement('div');
+        card.className = 'gallery-card';
+        const thumbWrap = document.createElement('div');
+        thumbWrap.className = 'gallery-thumb-wrap';
+        const img = document.createElement('img');
+        img.alt = tpl.title || '自訂線稿';
+        img.loading = 'lazy';
+        img.src = tpl.thumbDataUrl || tpl.lineDataUrl || '';
+        thumbWrap.appendChild(img);
+
+        const meta = document.createElement('div');
+        meta.className = 'gallery-card-meta';
+        const title = document.createElement('p');
+        title.className = 'gallery-card-title';
+        title.textContent = tpl.title || '自訂線稿';
+
+        const d = new Date(tpl.createdAt || Date.now());
+        const sub = document.createElement('p');
+        sub.className = 'gallery-card-sub';
+        sub.textContent = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+        const actions = document.createElement('div');
+        actions.className = 'gallery-card-actions';
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'btn-teal btn-open';
+        openBtn.textContent = '開始上色';
+        openBtn.addEventListener('click', () => {
+          loadCustomTemplate(tpl);
+          closeGalleryModal();
+          playSfx('tap');
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-danger';
+        delBtn.setAttribute('aria-label', '刪除自訂線稿');
+        delBtn.textContent = '🗑️';
+        delBtn.addEventListener('click', () => {
+          AppState.customTemplates = AppState.customTemplates.filter((item) => item.id !== tpl.id);
+          persistStorageState();
+          renderGalleryModal();
+          playSfx('tap');
+        });
+        actions.append(openBtn, delBtn);
+        meta.append(title, sub, actions);
+        card.append(thumbWrap, meta);
+        dom.customTemplateGrid.appendChild(card);
+      });
+    }
 
     dom.savedArtworkGrid.innerHTML = '';
     if (!AppState.savedArtworks.length) {
@@ -5181,6 +5787,14 @@
     dom.photoModal.classList.add('is-hidden');
   }
 
+  function openDrawOutlineModal() {
+    initCustomLineEditor();
+    dom.drawOutlineModal.classList.remove('is-hidden');
+  }
+  function closeDrawOutlineModal() {
+    dom.drawOutlineModal.classList.add('is-hidden');
+  }
+
   function openColorPickerModal() {
     const hsv = hexToHsv(AppState.color);
     AppState.pickerHue = hsv.h;
@@ -5320,6 +5934,47 @@
       closeGalleryModal();
       openPhotoModal();
     });
+    dom.btnGalleryToDraw.addEventListener('click', () => {
+      closeGalleryModal();
+      openDrawOutlineModal();
+      playSfx('tap');
+    });
+
+    // Custom line-art studio modal
+    dom.btnDrawOutline.addEventListener('click', () => {
+      openDrawOutlineModal();
+      playSfx('tap');
+    });
+    dom.btnCloseDrawOutline.addEventListener('click', closeDrawOutlineModal);
+    dom.btnCancelDrawOutline.addEventListener('click', closeDrawOutlineModal);
+    dom.drawOutlineToolBar.querySelectorAll('.draw-tool-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        AppState.customTool = btn.dataset.customTool;
+        dom.drawOutlineToolBar.querySelectorAll('.draw-tool-btn').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        playSfx('tap');
+      });
+    });
+    dom.rangeCustomLineWidth.addEventListener('input', () => {
+      AppState.customLineWidth = Number(dom.rangeCustomLineWidth.value);
+      dom.valCustomLineWidth.textContent = `${AppState.customLineWidth} px`;
+    });
+    dom.btnCustomUndo.addEventListener('click', () => {
+      if (AppState.customUndoStack.length <= 1) return;
+      AppState.customUndoStack.pop();
+      const prev = AppState.customUndoStack[AppState.customUndoStack.length - 1];
+      customLineCtx.putImageData(prev, 0, 0);
+      updateCustomUndoButton();
+      playSfx('tap');
+    });
+    dom.btnCustomClear.addEventListener('click', () => {
+      if (!confirm('確定要清空目前自製線稿畫布嗎？')) return;
+      resetCustomLineCanvas();
+      playSfx('tap');
+    });
+    dom.btnSaveCustomLineOnly.addEventListener('click', () => saveCustomLineArt(false));
+    dom.btnSaveAndColorCustomLine.addEventListener('click', () => saveCustomLineArt(true));
 
     // Photo-to-outline modal
     dom.btnPhotoOutline.addEventListener('click', () => {
@@ -5395,6 +6050,44 @@
       AppState.photoInvert = dom.chkInvert.checked;
       schedulePhotoOutlineRender();
     });
+    dom.chkSavePhotoToLibrary.addEventListener('change', () => {
+      AppState.photoSaveToLibrary = dom.chkSavePhotoToLibrary.checked;
+    });
+
+    // Manual photo edge-repair controls
+    dom.photoPatchToolGroup.querySelectorAll('.patch-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        AppState.photoPatchTool = btn.dataset.patchTool;
+        dom.photoPatchToolGroup.querySelectorAll('.patch-btn').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        dom.photoPreviewCanvas.style.cursor = AppState.photoPatchTool === 'none' ? 'default' : 'crosshair';
+        playSfx('tap');
+      });
+    });
+    dom.rangePatchSize.addEventListener('input', () => {
+      AppState.photoPatchSize = Number(dom.rangePatchSize.value);
+      dom.valPatchSize.textContent = `${AppState.photoPatchSize} px`;
+    });
+    dom.btnPatchUndo.addEventListener('click', () => {
+      if (AppState.photoPatchUndoStack.length <= 1) return;
+      AppState.photoPatchUndoStack.pop();
+      const prev = AppState.photoPatchUndoStack[AppState.photoPatchUndoStack.length - 1];
+      photoPatchCtx.putImageData(prev, 0, 0);
+      updatePatchUndoButton();
+      renderPhotoPreviewComposite();
+      playSfx('tap');
+    });
+    dom.btnPatchClear.addEventListener('click', () => {
+      if (!AppState.photoSourceW) return;
+      photoPatchCtx.clearRect(0, 0, AppState.photoSourceW, AppState.photoSourceH);
+      AppState.photoPatchUndoStack.push(photoPatchCtx.getImageData(0, 0, AppState.photoSourceW, AppState.photoSourceH));
+      if (AppState.photoPatchUndoStack.length > 20) AppState.photoPatchUndoStack.shift();
+      updatePatchUndoButton();
+      renderPhotoPreviewComposite();
+      playSfx('tap');
+      showToast('已清空手動修補線條');
+    });
 
     dom.btnLockOutline.addEventListener('click', lockPhotoOutlineToCanvas);
 
@@ -5439,6 +6132,7 @@
     installTouchGuards();
     initCanvasPointerHandlers();
     initWorkspacePanHandlers();
+    initPhotoPatchHandlers();
     initColorPickerControls();
     bindUiEvents();
 
@@ -5455,6 +6149,9 @@
       }
       if (Array.isArray(stored.savedArtworks)) {
         AppState.savedArtworks = stored.savedArtworks;
+      }
+      if (Array.isArray(stored.customTemplates)) {
+        AppState.customTemplates = stored.customTemplates;
       }
       const lastArt = AppState.savedArtworks.find((a) => a.id === stored.activeArtworkId) || AppState.savedArtworks[0];
       if (lastArt) {
