@@ -1,0 +1,4070 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="魔術著色本">
+<meta name="theme-color" content="#ff7b54">
+<title>魔術不超線著色本 Magic Coloring Studio</title>
+<style>
+  :root {
+    --bg-desk: #eef2f7;
+    --bg-desk-dot: #dce3ed;
+    --surface: rgba(255, 255, 255, 0.96);
+    --surface-solid: #ffffff;
+    --text-main: #1f2937;
+    --text-sub: #4b5563;
+    --border-soft: #d7e0ea;
+    --accent: #ff6b4a;
+    --accent-dark: #e65232;
+    --accent-soft: #fff1ed;
+    --teal: #0ea5a4;
+    --teal-soft: #e6faf9;
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
+    --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.16);
+    --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.12);
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--text-main);
+    background-color: var(--bg-desk);
+    background-image: radial-gradient(var(--bg-desk-dot) 1.5px, transparent 1.5px);
+    background-size: 22px 22px;
+  }
+
+  button, .btn, [role="button"], label.btn-like {
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    min-width: 44px;
+    min-height: 44px;
+    border: 1.5px solid var(--border-soft);
+    border-radius: 12px;
+    background: var(--surface-solid);
+    color: var(--text-main);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 13px;
+    transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  button:active, .btn:active, [role="button"]:active, label.btn-like:active {
+    transform: scale(0.96);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(255, 107, 74, 0.28);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-dark);
+  }
+
+  .btn-teal {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: #ffffff;
+  }
+
+  .btn-danger {
+    background: var(--danger-soft);
+    border-color: #fecaca;
+    color: var(--danger);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  /* App Shell */
+  .app-shell {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+    overflow: hidden;
+  }
+
+  /* Top Floating Toolbar */
+  .top-bar {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  .bar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--surface);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 16px;
+    padding: 5px;
+    box-shadow: var(--shadow-md);
+    pointer-events: auto;
+  }
+
+  .top-btn {
+    padding: 8px 11px;
+    border-radius: 11px;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .top-btn.is-active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-dark);
+  }
+
+  .color-dot-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 1.5px rgba(15, 23, 42, 0.35);
+    flex-shrink: 0;
+    display: inline-block;
+  }
+
+  .status-pill {
+    position: fixed;
+    left: 50%;
+    bottom: calc(12px + var(--safe-bottom));
+    transform: translateX(-50%);
+    z-index: 25;
+    background: rgba(17, 24, 39, 0.84);
+    color: #ffffff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 600;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    white-space: nowrap;
+    max-width: calc(100vw - 32px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .status-pill.is-visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-2px);
+  }
+
+  /* Main Drawing Workspace */
+  .workspace {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px 14px;
+    overflow: hidden;
+  }
+
+  .workspace.is-view-mode {
+    cursor: grab;
+  }
+
+  .workspace.is-view-mode.is-panning {
+    cursor: grabbing;
+  }
+
+  .canvas-stage {
+    position: relative;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 12px 34px rgba(15, 23, 42, 0.16), 0 0 0 2px rgba(255, 255, 255, 0.9);
+    overflow: hidden;
+    touch-action: none;
+    flex-shrink: 0;
+    transform-origin: center center;
+    will-change: transform;
+  }
+
+  .canvas-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  .canvas-paper {
+    background: #ffffff;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  #colorCanvas {
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  #strokeTempCanvas {
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  #lineCanvas {
+    z-index: 4;
+    pointer-events: none !important;
+  }
+
+  #fxCanvas {
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .lock-chip {
+    position: fixed;
+    left: calc(14px + var(--safe-left));
+    bottom: calc(14px + var(--safe-bottom));
+    z-index: 20;
+    background: var(--surface);
+    border: 1.5px solid var(--border-soft);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--teal);
+    box-shadow: var(--shadow-md);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .lock-chip.is-unlocked {
+    color: #b45309;
+    border-color: #fde68a;
+    background: #fffbeb;
+  }
+
+  .lock-chip.is-view-mode {
+    color: #3730a3;
+    border-color: #c7d2fe;
+    background: #eef2ff;
+  }
+
+  .zoom-float-bar {
+    position: fixed;
+    right: calc(14px + var(--safe-right));
+    bottom: calc(14px + var(--safe-bottom));
+    z-index: 26;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 16px;
+    padding: 5px;
+    box-shadow: var(--shadow-md);
+  }
+
+  .zoom-float-bar.is-hidden {
+    display: none;
+  }
+
+  .zoom-float-bar button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 11px;
+    border-radius: 11px;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  /* Collapsible Floating Toolbox Drawer */
+  .toolbox-drawer {
+    position: fixed;
+    top: calc(68px + var(--safe-top));
+    right: calc(12px + var(--safe-right));
+    z-index: 40;
+    width: min(390px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+    max-height: calc(100dvh - 86px - var(--safe-top) - var(--safe-bottom));
+    background: var(--surface);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1.5px solid #e2e8f0;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform-origin: top right;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+  }
+
+  .toolbox-drawer.is-collapsed {
+    opacity: 0;
+    transform: scale(0.92) translateY(-10px);
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-soft);
+    background: rgba(248, 250, 252, 0.9);
+    flex-shrink: 0;
+  }
+
+  .drawer-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .scrollable-panel {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+  }
+
+  .drawer-body {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .section-label {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin: 0 0 8px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .tool-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .tool-btn {
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 6px;
+    min-height: 58px;
+    font-size: 16px;
+  }
+
+  .tool-btn.is-active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-dark);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .slider-row input[type="range"] {
+    flex: 1;
+    height: 36px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    touch-action: pan-x;
+  }
+
+  .size-preview-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #f1f5f9;
+    border: 1px solid var(--border-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .size-preview-dot {
+    border-radius: 50%;
+    background: var(--text-main);
+    transition: width 0.1s, height 0.1s, background-color 0.1s;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #f8fafc;
+    border: 1.5px solid var(--border-soft);
+    cursor: pointer;
+    min-height: 52px;
+  }
+
+  .toggle-row span {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .toggle-switch {
+    width: 52px;
+    height: 30px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: #cbd5e1;
+    border-radius: 999px;
+    position: relative;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    flex-shrink: 0;
+    border: none;
+    margin: 0;
+  }
+
+  .toggle-switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    transition: transform 0.2s;
+  }
+
+  .toggle-switch:checked {
+    background: var(--teal);
+  }
+
+  .toggle-switch:checked::after {
+    transform: translateX(22px);
+  }
+
+  /* Color Swatches (48x48) */
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 48px);
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .swatch-btn {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
+    border-radius: 14px;
+    border: 2.5px solid rgba(15, 23, 42, 0.14);
+    position: relative;
+    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35);
+  }
+
+  .swatch-btn.is-active {
+    border-color: #111827;
+    box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px #111827;
+    transform: scale(1.06);
+  }
+
+  .swatch-btn.is-empty {
+    background: repeating-linear-gradient(45deg, #f8fafc, #f8fafc 6px, #e2e8f0 6px, #e2e8f0 12px);
+    color: #64748b;
+    font-size: 18px;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+  }
+
+  .modal-backdrop.is-hidden {
+    display: none;
+  }
+
+  .modal-card {
+    width: min(860px, 100%);
+    max-height: calc(100dvh - 28px - var(--safe-top) - var(--safe-bottom));
+    background: var(--surface-solid);
+    border-radius: 22px;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .modal-card.is-narrow {
+    width: min(460px, 100%);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-soft);
+    background: #f8fafc;
+    flex-shrink: 0;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .modal-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .modal-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border-soft);
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  /* Gallery Cards */
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    gap: 12px;
+  }
+
+  .gallery-card {
+    border: 1.5px solid var(--border-soft);
+    border-radius: 16px;
+    background: #ffffff;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+  }
+
+  .gallery-card.is-current {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(255, 107, 74, 0.28);
+  }
+
+  .gallery-thumb-wrap {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #ffffff;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .gallery-thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .gallery-card-meta {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .gallery-card-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gallery-card-sub {
+    font-size: 16px;
+    color: var(--text-sub);
+    margin: 0;
+  }
+
+  .gallery-card-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .gallery-card-actions .btn-open {
+    flex: 1;
+  }
+
+  /* Camera & Photo-to-Outline Modal */
+  .photo-layout {
+    display: grid;
+    grid-template-columns: 1.15fr 0.95fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .preview-box {
+    position: relative;
+    width: 100%;
+    min-height: 220px;
+    max-height: 360px;
+    aspect-ratio: 4 / 3;
+    background: #f1f5f9;
+    border: 2px dashed #cbd5e1;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #photoPreviewCanvas, #cameraVideo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: #ffffff;
+  }
+
+  .preview-placeholder {
+    text-align: center;
+    padding: 18px;
+    font-size: 16px;
+    color: var(--text-sub);
+  }
+
+  .control-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .mode-tab.is-active {
+    background: var(--teal-soft);
+    border-color: var(--teal);
+    color: #0f766e;
+  }
+
+  .range-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: #f8fafc;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 8px 12px;
+  }
+
+  .range-field-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .range-field input[type="range"] {
+    width: 100%;
+    height: 36px;
+    accent-color: var(--teal);
+    touch-action: pan-x;
+  }
+
+  .check-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    min-height: 48px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid var(--border-soft);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .check-field input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--teal);
+    flex-shrink: 0;
+  }
+
+  .hidden-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .info-note {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 16px;
+  }
+
+  /* Custom 2D Paint-style Color Picker */
+  .picker-sv-wrap {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1.5px solid var(--border-soft);
+    touch-action: none;
+  }
+
+  #pickerSvCanvas, #pickerHueCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  .picker-hue-wrap {
+    position: relative;
+    width: 100%;
+    height: 36px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1.5px solid var(--border-soft);
+    touch-action: none;
+  }
+
+  .picker-cursor-sv {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 0 1.5px #111827, 0 2px 6px rgba(0, 0, 0, 0.35);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .picker-cursor-hue {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 10px;
+    border-radius: 6px;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 0 0 1.5px #111827;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  .picker-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .picker-preview-box {
+    width: 56px;
+    height: 48px;
+    border-radius: 12px;
+    border: 2px solid var(--border-soft);
+    flex-shrink: 0;
+  }
+
+  .picker-hex-text {
+    font-size: 18px;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.5px;
+  }
+
+  @media (max-width: 780px) {
+    .top-bar {
+      padding: 6px 8px;
+      gap: 6px;
+    }
+    .bar-group {
+      gap: 5px;
+      padding: 4px;
+    }
+    .top-btn {
+      padding: 8px 9px;
+    }
+    .btn-label-hide-sm {
+      display: none;
+    }
+    .photo-layout {
+      grid-template-columns: 1fr;
+    }
+    .swatch-grid {
+      grid-template-columns: repeat(6, minmax(44px, 48px));
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <!-- Top Minimal Floating Toolbar -->
+  <header class="top-bar" aria-label="主功能列">
+    <div class="bar-group">
+      <button type="button" class="top-btn" id="btnGallery" title="選圖庫與作品集">🖼️ <span>選圖庫</span></button>
+      <button type="button" class="top-btn" id="btnPhotoOutline" title="拍照描繪外框線">📷 <span class="btn-label-hide-sm">拍照線稿</span></button>
+      <button type="button" class="top-btn" id="btnViewMode" title="切換檢視縮放與拖曳移動模式">🔍 <span class="btn-label-hide-sm">檢視縮放</span></button>
+      <button type="button" class="top-btn" id="btnFullscreen" title="切換全螢幕">⛶ <span class="btn-label-hide-sm">全螢幕</span></button>
+    </div>
+
+    <div class="bar-group">
+      <button type="button" class="top-btn" id="btnUndo" title="上一步" disabled>↩️ <span class="btn-label-hide-sm">上一步</span></button>
+      <button type="button" class="top-btn" id="btnClearColors" title="清除顏色並保留黑線">🗑️ <span class="btn-label-hide-sm">清除顏色</span></button>
+      <button type="button" class="top-btn" id="btnSavePng" title="儲存合併圖片">💾 <span class="btn-label-hide-sm">儲存圖片</span></button>
+      <button type="button" class="top-btn" id="btnSoundToggle" title="切換音效">🔊</button>
+      <button type="button" class="top-btn btn-primary" id="btnToggleToolbox" aria-expanded="false">
+        <span class="color-dot-badge" id="topColorDot"></span>
+        <span>🛠️ 繪圖工具</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Canvas Workspace -->
+  <main class="workspace" id="workspace">
+    <div class="canvas-stage" id="canvasStage" aria-label="魔術不超線畫布">
+      <div class="canvas-layer canvas-paper"></div>
+      <canvas class="canvas-layer" id="colorCanvas"></canvas>
+      <canvas class="canvas-layer" id="strokeTempCanvas"></canvas>
+      <canvas class="canvas-layer" id="lineCanvas"></canvas>
+      <canvas class="canvas-layer" id="fxCanvas"></canvas>
+    </div>
+  </main>
+
+  <div class="lock-chip" id="lockChip">🛡️ 不超線鎖定中</div>
+  <div class="zoom-float-bar is-hidden" id="zoomFloatBar" aria-label="畫布縮放控制">
+    <button type="button" id="btnZoomOut" title="縮小畫面" aria-label="縮小畫面">－</button>
+    <button type="button" id="btnZoomReset" title="重置為 100%" aria-label="重置縮放比例">100%</button>
+    <button type="button" id="btnZoomIn" title="放大畫面" aria-label="放大畫面">＋</button>
+    <button type="button" class="btn-primary" id="btnExitViewMode" style="display:none;">🖌️ 回繪圖</button>
+  </div>
+  <div class="status-pill" id="statusToast" role="status" aria-live="polite"></div>
+
+  <!-- Collapsible Floating Toolbox Drawer -->
+  <aside class="toolbox-drawer is-collapsed" id="toolboxDrawer" aria-label="繪圖工具箱">
+    <div class="drawer-header">
+      <h2 class="drawer-title">🛠️ 繪圖工具箱</h2>
+      <button type="button" id="btnCloseToolbox" aria-label="收合工具箱">✕ 收起</button>
+    </div>
+    <div class="drawer-body scrollable-panel">
+      <div>
+        <div class="section-label">選擇畫筆工具</div>
+        <div class="tool-grid" id="toolGrid">
+          <button type="button" class="tool-btn is-active" data-tool="bucket">🪣<span>油漆桶</span></button>
+          <button type="button" class="tool-btn" data-tool="brush">🖌️<span>畫筆</span></button>
+          <button type="button" class="tool-btn" data-tool="crayon">🖍️<span>蠟筆</span></button>
+          <button type="button" class="tool-btn" data-tool="airbrush">💨<span>噴槍</span></button>
+          <button type="button" class="tool-btn" data-tool="eraser">🧹<span>橡皮擦</span></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">
+          <span>筆刷粗細</span>
+          <span id="brushSizeLabel">24 px</span>
+        </div>
+        <div class="slider-row">
+          <input type="range" id="brushSizeSlider" min="6" max="64" step="2" value="24" aria-label="筆刷粗細">
+          <div class="size-preview-box">
+            <span class="size-preview-dot" id="brushPreviewDot"></span>
+          </div>
+        </div>
+      </div>
+
+      <label class="toggle-row" for="regionLockToggle">
+        <span>🛡️ 鎖定區域不超線</span>
+        <input type="checkbox" class="toggle-switch" id="regionLockToggle" checked>
+      </label>
+
+      <div>
+        <div class="section-label">常用高飽和色票（12色）</div>
+        <div class="swatch-grid" id="presetSwatchGrid"></div>
+      </div>
+
+      <div>
+        <div class="section-label">
+          <span>自訂色儲存格（6格）</span>
+          <button type="button" class="btn-teal" id="btnOpenColorPicker">🎨 自訂調色盤</button>
+        </div>
+        <div class="swatch-grid" id="customSwatchGrid"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Gallery & Saved Artworks Modal -->
+<div class="modal-backdrop is-hidden" id="galleryModal" role="dialog" aria-modal="true" aria-labelledby="galleryModalTitle">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title" id="galleryModalTitle">🖼️ 圖案庫與我的作品集</h2>
+      <button type="button" id="btnCloseGallery">✕ 關閉</button>
+    </div>
+    <div class="modal-body scrollable-panel">
+      <div>
+        <h3 class="section-label">內建向量黑白著色圖案（5張）</h3>
+        <div class="gallery-grid" id="builtinTemplateGrid"></div>
+      </div>
+      <div>
+        <h3 class="section-label">我的自動存檔作品（點擊繼續上色）</h3>
+        <div class="gallery-grid" id="savedArtworkGrid"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-teal" id="btnGalleryToPhoto">📷 拍照製作新線稿</button>
+      <button type="button" id="btnCloseGalleryFooter">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- Photo-to-Outline Modal -->
+<div class="modal-backdrop is-hidden" id="photoModal" role="dialog" aria-modal="true" aria-labelledby="photoModalTitle">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title" id="photoModalTitle">📷 拍照描繪物體外框線（純離線）</h2>
+      <button type="button" id="btnClosePhoto">✕ 關閉</button>
+    </div>
+    <div class="modal-body scrollable-panel">
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <label class="btn-like btn-primary" for="inputCameraCapture">📷 拍照（呼叫後鏡頭）</label>
+        <input class="hidden-file-input" type="file" id="inputCameraCapture" accept="image/*" capture="environment">
+
+        <label class="btn-like" for="inputAlbumPick">🖼️ 從相簿選圖</label>
+        <input class="hidden-file-input" type="file" id="inputAlbumPick" accept="image/*">
+
+        <button type="button" class="btn-teal" id="btnStartLiveCam" style="display:none;">🎥 即時相機取景</button>
+        <button type="button" class="btn-primary" id="btnSnapLiveCam" style="display:none;">📸 拍下目前畫面</button>
+        <button type="button" id="btnHoldOriginal" style="display:none;">👁️ 按住看原圖</button>
+      </div>
+
+      <div class="info-note" id="cameraEnvNotice" style="display:none;"></div>
+
+      <div class="photo-layout">
+        <div class="preview-box" id="photoPreviewBox">
+          <video id="cameraVideo" autoplay playsinline muted style="display:none;"></video>
+          <canvas id="photoPreviewCanvas" style="display:none;"></canvas>
+          <div class="preview-placeholder" id="photoPlaceholder">
+            請點擊上方「📷 拍照」或「🖼️ 從相簿選圖」<br>
+            支援拍攝杯子、玩偶、玩具或紙本草稿，離線即時轉成閉合黑白線稿！
+          </div>
+        </div>
+
+        <div class="control-panel">
+          <div>
+            <div class="section-label">線稿提取模式</div>
+            <div class="mode-tabs">
+              <button type="button" class="mode-tab is-active" data-extract-mode="outline" id="btnModeOutline">🧸 物體外框線</button>
+              <button type="button" class="mode-tab" data-extract-mode="scan" id="btnModeScan">📝 翻拍線稿掃描</button>
+            </div>
+          </div>
+
+          <div class="range-field">
+            <div class="range-field-head">
+              <span>線條靈敏度（閾值）</span>
+              <span id="valThreshold">42</span>
+            </div>
+            <input type="range" id="rangeThreshold" min="8" max="120" step="1" value="42">
+          </div>
+
+          <div class="range-field">
+            <div class="range-field-head">
+              <span>降噪平滑度（濾除紋理）</span>
+              <span id="valBlur">2</span>
+            </div>
+            <input type="range" id="rangeBlur" min="0" max="4" step="1" value="2">
+          </div>
+
+          <div class="range-field">
+            <div class="range-field-head">
+              <span>線條粗細／閉合缺口</span>
+              <span id="valDilation">2 px</span>
+            </div>
+            <input type="range" id="rangeDilation" min="1" max="3" step="1" value="2">
+          </div>
+
+          <label class="check-field" for="chkDespeckle">
+            <input type="checkbox" id="chkDespeckle" checked>
+            <span>一鍵去孤立小雜點</span>
+          </label>
+
+          <label class="check-field" for="chkStrongClose">
+            <input type="checkbox" id="chkStrongClose">
+            <span>🧱 外框強效封閉（加粗並自動連接 2px 內小缺口）</span>
+          </label>
+
+          <label class="check-field" for="chkInvert">
+            <input type="checkbox" id="chkInvert">
+            <span>反白／黑底白線反轉</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btnCancelPhoto">取消</button>
+      <button type="button" class="btn-primary" id="btnLockOutline" disabled>✅ 鎖定外框，開始上色！</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom 2D Paint-Style Color Picker Modal -->
+<div class="modal-backdrop is-hidden" id="colorPickerModal" role="dialog" aria-modal="true" aria-labelledby="colorPickerTitle">
+  <div class="modal-card is-narrow">
+    <div class="modal-header">
+      <h2 class="modal-title" id="colorPickerTitle">🎨 自訂調色盤</h2>
+      <button type="button" id="btnCloseColorPicker">✕ 關閉</button>
+    </div>
+    <div class="modal-body">
+      <div class="picker-sv-wrap" id="pickerSvWrap">
+        <canvas id="pickerSvCanvas"></canvas>
+        <div class="picker-cursor-sv" id="pickerSvCursor"></div>
+      </div>
+      <div class="picker-hue-wrap" id="pickerHueWrap">
+        <canvas id="pickerHueCanvas"></canvas>
+        <div class="picker-cursor-hue" id="pickerHueCursor"></div>
+      </div>
+      <div class="picker-preview-row">
+        <div class="picker-preview-box" id="pickerPreviewBox"></div>
+        <div>
+          <div style="font-size:16px; color:var(--text-sub); font-weight:600;">目前挑選顏色</div>
+          <div class="picker-hex-text" id="pickerHexText">#FF4757</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="btnSaveCustomSlot">💾 存入自訂格</button>
+      <button type="button" class="btn-primary" id="btnApplyPickedColor">✅ 套用顏色</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Polyfill CanvasRenderingContext2D.prototype.roundRect for older iOS/Android WebViews
+  if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+      const r = Math.min(typeof radii === 'number' ? radii : (Array.isArray(radii) ? radii[0] : 0), Math.abs(w) / 2, Math.abs(h) / 2);
+      this.moveTo(x + r, y);
+      this.arcTo(x + w, y, x + w, y + h, r);
+      this.arcTo(x + w, y + h, x, y + h, r);
+      this.arcTo(x, y + h, x, y, r);
+      this.arcTo(x, y, x + w, y, r);
+      this.closePath();
+      return this;
+    };
+  }
+
+  /* =========================================================================
+   * 1. PWA Dynamic Icon, Blob Manifest & Safe Service Worker Registration
+   * ========================================================================= */
+  function initPwaAssets() {
+    try {
+      const renderIconDataUrl = (size) => {
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        const r = size * 0.22;
+
+        // Warm gradient rounded square background
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#ff8a5c');
+        grad.addColorStop(1, '#ff5263');
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(size - r, 0);
+        ctx.quadraticCurveTo(size, 0, size, r);
+        ctx.lineTo(size, size - r);
+        ctx.quadraticCurveTo(size, size, size - r, size);
+        ctx.lineTo(r, size);
+        ctx.quadraticCurveTo(0, size, 0, size - r);
+        ctx.lineTo(0, r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // White palette circle
+        ctx.beginPath();
+        ctx.arc(size * 0.48, size * 0.54, size * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        // Cute colorful paint dots
+        const dots = [
+          [0.34, 0.44, '#ff4757'],
+          [0.48, 0.35, '#ffa502'],
+          [0.62, 0.44, '#2ed573'],
+          [0.58, 0.62, '#1e90ff']
+        ];
+        dots.forEach(([px, py, col]) => {
+          ctx.beginPath();
+          ctx.arc(size * px, size * py, size * 0.058, 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.fill();
+        });
+
+        // Paintbrush silhouette across top-right
+        ctx.save();
+        ctx.translate(size * 0.56, size * 0.52);
+        ctx.rotate(-0.75);
+        ctx.fillStyle = '#2f3542';
+        ctx.fillRect(-size * 0.035, -size * 0.28, size * 0.07, size * 0.32);
+        ctx.fillStyle = '#ffd32a';
+        ctx.fillRect(-size * 0.045, size * 0.02, size * 0.09, size * 0.07);
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.045, size * 0.09);
+        ctx.quadraticCurveTo(0, size * 0.24, size * 0.045, size * 0.09);
+        ctx.closePath();
+        ctx.fillStyle = '#0ea5a4';
+        ctx.fill();
+        ctx.restore();
+
+        return c.toDataURL('image/png');
+      };
+
+      const icon192 = renderIconDataUrl(192);
+      const icon512 = renderIconDataUrl(512);
+
+      const linkFav = document.createElement('link');
+      linkFav.rel = 'icon';
+      linkFav.type = 'image/png';
+      linkFav.href = icon192;
+      document.head.appendChild(linkFav);
+
+      const linkApple = document.createElement('link');
+      linkApple.rel = 'apple-touch-icon';
+      linkApple.href = icon192;
+      document.head.appendChild(linkApple);
+
+      const manifestObj = {
+        name: '魔術不超線著色本 Magic Coloring Studio',
+        short_name: '魔術著色本',
+        description: '完全離線、智慧不超線的療癒親子著色本與拍照轉線稿遊戲',
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#eef2f7',
+        theme_color: '#ff7b54',
+        start_url: './',
+        icons: [
+          { src: icon192, sizes: '192x192', type: 'image/png' },
+          { src: icon512, sizes: '512x512', type: 'image/png' }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      const linkManifest = document.createElement('link');
+      linkManifest.rel = 'manifest';
+      linkManifest.href = manifestUrl;
+      document.head.appendChild(linkManifest);
+    } catch (_) {
+      // Safe fallback if Blob URLs are restricted
+    }
+
+    // Service Worker: only register under http: or https: so file:// never throws errors.
+    // 若部署至網頁伺服器並需離線快取，可另建獨立的 ./sw.js 檔案。
+    try {
+      if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    } catch (_) {
+      // Ignore registration failure cleanly
+    }
+  }
+
+  /* =========================================================================
+   * 2. Single Source of Truth: AppState & Constants
+   * ========================================================================= */
+  const STORAGE_KEY = 'magic_coloring_studio_v1';
+  const MAX_CANVAS_SIDE = 800;
+  const MAX_UNDO_STEPS = 25;
+
+  const PRESET_COLORS = [
+    '#FF3B30', '#FF7A00', '#FFD60A', '#34C759',
+    '#00C7BE', '#007AFF', '#5856D6', '#AF52DE',
+    '#FF2D55', '#A2673B', '#5C6B73', '#1E293B'
+  ];
+
+  const AppState = {
+    activeArtworkId: null,
+    activeKind: 'builtin', // 'builtin' | 'photo'
+    activeTemplateId: 'cat',
+    activeTitle: '🐱 可愛小貓',
+    activeLineDataUrl: null,
+
+    canvasW: 800,
+    canvasH: 600,
+
+    tool: 'bucket', // 'bucket' | 'brush' | 'crayon' | 'airbrush' | 'eraser'
+    color: '#FF3B30',
+    brushSize: 24,
+    regionLock: true,
+    soundEnabled: true,
+
+    customColors: ['#FF9FF3', '#FECA57', '#48DBFB', '#1DD1A1', null, null],
+    nextCustomSlot: 4,
+
+    undoStack: [],
+    savedArtworks: [],
+
+    // Pointer & stroke tracking
+    isDrawing: false,
+    activePointerId: null,
+    lastPt: null,
+    strokeDirty: false,
+    hasRegionLockMask: false,
+    strokeHasPaint: false,
+
+    // HSV state for 2D color picker
+    pickerHue: 0,
+    pickerSat: 0.77,
+    pickerVal: 1.0,
+    pickerDragMode: null,
+
+    // Photo-to-outline pipeline state
+    photoSourceW: 0,
+    photoSourceH: 0,
+    photoGray: null,
+    photoOriginalImageData: null,
+    photoOutputImageData: null,
+    photoMode: 'outline', // 'outline' | 'scan'
+    photoThreshold: 42,
+    photoBlur: 2,
+    photoDilation: 2,
+    photoDespeckle: true,
+    photoStrongClose: false,
+    photoInvert: false,
+    photoHoldOriginal: false,
+    photoProcessPending: false,
+    mediaStream: null,
+
+    // Zoom & pan view mode state
+    viewMode: false,
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    stageBaseW: 800,
+    stageBaseH: 600,
+    isPanning: false,
+    panPointerId: null,
+    panStartClientX: 0,
+    panStartClientY: 0,
+    panStartX: 0,
+    panStartY: 0,
+    activeViewPointers: new Map(),
+    pinchStartDist: 0,
+    pinchStartZoom: 1,
+    pinchStartPanX: 0,
+    pinchStartPanY: 0,
+    pinchStartMidX: 0,
+    pinchStartMidY: 0,
+
+    // FX particles rendered in requestAnimationFrame
+    fxParticles: [],
+    lastFrameTime: 0,
+    saveTimer: null,
+    toastTimer: null
+  };
+
+  /* =========================================================================
+   * 3. DOM References & Offscreen Buffers
+   * ========================================================================= */
+  const dom = {
+    workspace: document.getElementById('workspace'),
+    canvasStage: document.getElementById('canvasStage'),
+    colorCanvas: document.getElementById('colorCanvas'),
+    strokeTempCanvas: document.getElementById('strokeTempCanvas'),
+    lineCanvas: document.getElementById('lineCanvas'),
+    fxCanvas: document.getElementById('fxCanvas'),
+
+    btnGallery: document.getElementById('btnGallery'),
+    btnPhotoOutline: document.getElementById('btnPhotoOutline'),
+    btnViewMode: document.getElementById('btnViewMode'),
+    btnFullscreen: document.getElementById('btnFullscreen'),
+    zoomFloatBar: document.getElementById('zoomFloatBar'),
+    btnZoomOut: document.getElementById('btnZoomOut'),
+    btnZoomReset: document.getElementById('btnZoomReset'),
+    btnZoomIn: document.getElementById('btnZoomIn'),
+    btnExitViewMode: document.getElementById('btnExitViewMode'),
+    btnUndo: document.getElementById('btnUndo'),
+    btnClearColors: document.getElementById('btnClearColors'),
+    btnSavePng: document.getElementById('btnSavePng'),
+    btnSoundToggle: document.getElementById('btnSoundToggle'),
+    btnToggleToolbox: document.getElementById('btnToggleToolbox'),
+    topColorDot: document.getElementById('topColorDot'),
+
+    toolboxDrawer: document.getElementById('toolboxDrawer'),
+    btnCloseToolbox: document.getElementById('btnCloseToolbox'),
+    toolGrid: document.getElementById('toolGrid'),
+    brushSizeSlider: document.getElementById('brushSizeSlider'),
+    brushSizeLabel: document.getElementById('brushSizeLabel'),
+    brushPreviewDot: document.getElementById('brushPreviewDot'),
+    regionLockToggle: document.getElementById('regionLockToggle'),
+    lockChip: document.getElementById('lockChip'),
+    presetSwatchGrid: document.getElementById('presetSwatchGrid'),
+    customSwatchGrid: document.getElementById('customSwatchGrid'),
+    btnOpenColorPicker: document.getElementById('btnOpenColorPicker'),
+    statusToast: document.getElementById('statusToast'),
+
+    galleryModal: document.getElementById('galleryModal'),
+    btnCloseGallery: document.getElementById('btnCloseGallery'),
+    btnCloseGalleryFooter: document.getElementById('btnCloseGalleryFooter'),
+    btnGalleryToPhoto: document.getElementById('btnGalleryToPhoto'),
+    builtinTemplateGrid: document.getElementById('builtinTemplateGrid'),
+    savedArtworkGrid: document.getElementById('savedArtworkGrid'),
+
+    photoModal: document.getElementById('photoModal'),
+    btnClosePhoto: document.getElementById('btnClosePhoto'),
+    btnCancelPhoto: document.getElementById('btnCancelPhoto'),
+    inputCameraCapture: document.getElementById('inputCameraCapture'),
+    inputAlbumPick: document.getElementById('inputAlbumPick'),
+    btnStartLiveCam: document.getElementById('btnStartLiveCam'),
+    btnSnapLiveCam: document.getElementById('btnSnapLiveCam'),
+    btnHoldOriginal: document.getElementById('btnHoldOriginal'),
+    cameraEnvNotice: document.getElementById('cameraEnvNotice'),
+    cameraVideo: document.getElementById('cameraVideo'),
+    photoPreviewCanvas: document.getElementById('photoPreviewCanvas'),
+    photoPlaceholder: document.getElementById('photoPlaceholder'),
+    btnModeOutline: document.getElementById('btnModeOutline'),
+    btnModeScan: document.getElementById('btnModeScan'),
+    rangeThreshold: document.getElementById('rangeThreshold'),
+    rangeBlur: document.getElementById('rangeBlur'),
+    rangeDilation: document.getElementById('rangeDilation'),
+    valThreshold: document.getElementById('valThreshold'),
+    valBlur: document.getElementById('valBlur'),
+    valDilation: document.getElementById('valDilation'),
+    chkDespeckle: document.getElementById('chkDespeckle'),
+    chkStrongClose: document.getElementById('chkStrongClose'),
+    chkInvert: document.getElementById('chkInvert'),
+    btnLockOutline: document.getElementById('btnLockOutline'),
+
+    colorPickerModal: document.getElementById('colorPickerModal'),
+    btnCloseColorPicker: document.getElementById('btnCloseColorPicker'),
+    pickerSvWrap: document.getElementById('pickerSvWrap'),
+    pickerSvCanvas: document.getElementById('pickerSvCanvas'),
+    pickerSvCursor: document.getElementById('pickerSvCursor'),
+    pickerHueWrap: document.getElementById('pickerHueWrap'),
+    pickerHueCanvas: document.getElementById('pickerHueCanvas'),
+    pickerHueCursor: document.getElementById('pickerHueCursor'),
+    pickerPreviewBox: document.getElementById('pickerPreviewBox'),
+    pickerHexText: document.getElementById('pickerHexText'),
+    btnSaveCustomSlot: document.getElementById('btnSaveCustomSlot'),
+    btnApplyPickedColor: document.getElementById('btnApplyPickedColor')
+  };
+
+  const colorCtx = dom.colorCanvas.getContext('2d', { willReadFrequently: true });
+  const strokeTempCtx = dom.strokeTempCanvas.getContext('2d', { willReadFrequently: true });
+  const lineCtx = dom.lineCanvas.getContext('2d', { willReadFrequently: true });
+  const fxCtx = dom.fxCanvas.getContext('2d');
+
+  // Offscreen stroke buffer + BFS region mask buffer
+  const strokeRawCanvas = document.createElement('canvas');
+  const strokeRawCtx = strokeRawCanvas.getContext('2d');
+  const regionMaskCanvas = document.createElement('canvas');
+  const regionMaskCtx = regionMaskCanvas.getContext('2d', { willReadFrequently: true });
+
+  // Pre-allocated BFS & boundary arrays (re-allocated only when canvas pixel count changes)
+  let wallMap = new Uint8Array(0);
+  let bfsQueue = new Int32Array(0);
+  let bfsVisited = new Uint8Array(0);
+  let regionMaskImgData = null;
+
+  /* =========================================================================
+   * 4. Web Audio API Gentle Tactile Sound Effects
+   * ========================================================================= */
+  let audioCtx = null;
+
+  function ensureAudioReady() {
+    if (!AppState.soundEnabled) return null;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) {
+      audioCtx = new Ctx();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playSfx(type) {
+    if (!AppState.soundEnabled) return;
+    const ctx = ensureAudioReady();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (type === 'pop') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(640, now + 0.09);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } else if (type === 'tap') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(360, now + 0.05);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    } else if (type === 'chime') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.08);
+      osc.frequency.setValueAtTime(783.99, now + 0.16);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    } else if (type === 'bump') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(120, now + 0.07);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    }
+  }
+
+  /* =========================================================================
+   * 5. Toast & Global Touch / Viewport Lock
+   * ========================================================================= */
+  function showToast(msg) {
+    dom.statusToast.textContent = msg;
+    dom.statusToast.classList.add('is-visible');
+    if (AppState.toastTimer) clearTimeout(AppState.toastTimer);
+    AppState.toastTimer = setTimeout(() => {
+      dom.statusToast.classList.remove('is-visible');
+    }, 2200);
+  }
+
+  function installTouchGuards() {
+    document.addEventListener('pointerdown', () => {
+      ensureAudioReady();
+    }, { passive: true });
+
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('contextmenu', (e) => {
+      if (!e.target.closest('input, textarea')) e.preventDefault();
+    });
+
+    // Block body scroll & pinch zoom, while allowing form controls & scrollable lists
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches.length > 1) {
+        e.preventDefault();
+        return;
+      }
+      const allowTarget = e.target && e.target.closest('.scrollable-panel, input, button, label, select, textarea');
+      if (!allowTarget) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+  }
+
+  /* =========================================================================
+   * 6. Canvas Sizing, DPR FX Layer & Display Scaling (Never Clears Artwork)
+   * ========================================================================= */
+  function setLogicalCanvasSize(w, h) {
+    AppState.canvasW = w;
+    AppState.canvasH = h;
+
+    [dom.colorCanvas, dom.strokeTempCanvas, dom.lineCanvas, strokeRawCanvas, regionMaskCanvas].forEach((c) => {
+      c.width = w;
+      c.height = h;
+    });
+
+    const total = w * h;
+    wallMap = new Uint8Array(total);
+    bfsQueue = new Int32Array(total);
+    bfsVisited = new Uint8Array(total);
+    regionMaskImgData = regionMaskCtx.createImageData(w, h);
+
+    fitCanvasStage();
+  }
+
+  function fitCanvasStage() {
+    const wsRect = dom.workspace.getBoundingClientRect();
+    const availW = Math.max(120, wsRect.width - 20);
+    const availH = Math.max(120, wsRect.height - 20);
+    const scale = Math.min(availW / AppState.canvasW, availH / AppState.canvasH);
+    const dispW = Math.max(100, Math.floor(AppState.canvasW * scale));
+    const dispH = Math.max(100, Math.floor(AppState.canvasH * scale));
+
+    AppState.stageBaseW = dispW;
+    AppState.stageBaseH = dispH;
+    dom.canvasStage.style.width = dispW + 'px';
+    dom.canvasStage.style.height = dispH + 'px';
+    applyViewTransform();
+
+    // Update HiDPI FX overlay resolution without touching paint layers
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const fxW = Math.max(1, Math.round(dispW * dpr));
+    const fxH = Math.max(1, Math.round(dispH * dpr));
+    if (dom.fxCanvas.width !== fxW || dom.fxCanvas.height !== fxH) {
+      dom.fxCanvas.width = fxW;
+      dom.fxCanvas.height = fxH;
+    }
+
+    if (!dom.colorPickerModal.classList.contains('is-hidden')) {
+      renderColorPickerCanvases();
+    }
+  }
+
+  function clampPan() {
+    if (AppState.zoom <= 1.001) {
+      AppState.panX = 0;
+      AppState.panY = 0;
+      return;
+    }
+    const maxPanX = AppState.stageBaseW * AppState.zoom * 0.5;
+    const maxPanY = AppState.stageBaseH * AppState.zoom * 0.5;
+    AppState.panX = Math.max(-maxPanX, Math.min(maxPanX, AppState.panX));
+    AppState.panY = Math.max(-maxPanY, Math.min(maxPanY, AppState.panY));
+  }
+
+  function applyViewTransform() {
+    clampPan();
+    dom.canvasStage.style.transform = `translate3d(${AppState.panX}px, ${AppState.panY}px, 0) scale(${AppState.zoom})`;
+    dom.btnZoomReset.textContent = `${Math.round(AppState.zoom * 100)}%`;
+    dom.btnZoomOut.disabled = AppState.zoom <= 1;
+    dom.btnZoomIn.disabled = AppState.zoom >= 4;
+    dom.zoomFloatBar.classList.toggle('is-hidden', !(AppState.viewMode || AppState.zoom > 1));
+    dom.btnExitViewMode.style.display = AppState.viewMode ? 'inline-flex' : 'none';
+    dom.btnViewMode.classList.toggle('is-active', AppState.viewMode);
+    dom.workspace.classList.toggle('is-view-mode', AppState.viewMode);
+    if (!AppState.viewMode) {
+      dom.workspace.classList.remove('is-panning');
+    }
+    updateLockIndicator();
+  }
+
+  function setZoom(newZoom) {
+    const oldZoom = AppState.zoom;
+    const clamped = Math.round(Math.max(1, Math.min(4, newZoom)) * 100) / 100;
+    if (clamped <= 1.001) {
+      AppState.zoom = 1;
+      AppState.panX = 0;
+      AppState.panY = 0;
+    } else {
+      const ratio = clamped / oldZoom;
+      AppState.panX *= ratio;
+      AppState.panY *= ratio;
+      AppState.zoom = clamped;
+    }
+    applyViewTransform();
+  }
+
+  function resetViewTransform(exitViewMode = true) {
+    AppState.zoom = 1;
+    AppState.panX = 0;
+    AppState.panY = 0;
+    AppState.isPanning = false;
+    AppState.panPointerId = null;
+    AppState.activeViewPointers.clear();
+    if (exitViewMode) {
+      AppState.viewMode = false;
+    }
+    applyViewTransform();
+  }
+
+  function setViewMode(enabled) {
+    if (enabled) {
+      commitActiveStroke();
+      if (!dom.toolboxDrawer.classList.contains('is-collapsed')) {
+        setToolboxOpen(false);
+      }
+      AppState.viewMode = true;
+      applyViewTransform();
+      showToast('已進入檢視縮放模式：拖曳可移動、按 ＋/－ 或雙指可縮放');
+    } else {
+      AppState.viewMode = false;
+      AppState.isPanning = false;
+      AppState.panPointerId = null;
+      AppState.activeViewPointers.clear();
+      applyViewTransform();
+      if (AppState.zoom > 1) {
+        showToast(`已切回繪圖（目前放大 ${Math.round(AppState.zoom * 100)}%，可精準上色）`);
+      } else {
+        showToast('已切回繪圖模式');
+      }
+    }
+  }
+
+  function clientToCanvasPoint(clientX, clientY) {
+    const rect = dom.colorCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return { x: 0, y: 0 };
+    const x = ((clientX - rect.left) / rect.width) * AppState.canvasW;
+    const y = ((clientY - rect.top) / rect.height) * AppState.canvasH;
+    return {
+      x: Math.max(0, Math.min(AppState.canvasW - 1, x)),
+      y: Math.max(0, Math.min(AppState.canvasH - 1, y))
+    };
+  }
+
+  /* =========================================================================
+   * 7. Core Tech #1: Boundary WallMap & Iterative BFS + 1px Dilation Mask
+   * ========================================================================= */
+  function buildWallMap() {
+    const w = AppState.canvasW;
+    const h = AppState.canvasH;
+    const data = lineCtx.getImageData(0, 0, w, h).data;
+    const total = w * h;
+    for (let i = 0; i < total; i++) {
+      // Any opaque/semi-opaque black line pixel acts as an impenetrable wall
+      wallMap[i] = data[i * 4 + 3] >= 96 ? 1 : 0;
+    }
+  }
+
+  /**
+   * Computes a closed region mask via iterative Int32Array BFS,
+   * and expands 1px onto adjacent wall edge pixels to eliminate white halos.
+   * Returns false if the user clicked directly on a black line.
+   */
+  function computeRegionMask(startX, startY) {
+    const w = AppState.canvasW;
+    const h = AppState.canvasH;
+    const sx = Math.max(0, Math.min(w - 1, Math.floor(startX)));
+    const sy = Math.max(0, Math.min(h - 1, Math.floor(startY)));
+    const startIdx = sy * w + sx;
+
+    if (wallMap[startIdx] === 1) {
+      return false;
+    }
+
+    bfsVisited.fill(0);
+    let head = 0;
+    let tail = 0;
+    bfsVisited[startIdx] = 1;
+    bfsQueue[tail++] = startIdx;
+
+    while (head < tail) {
+      const idx = bfsQueue[head++];
+      const x = idx % w;
+      const y = (idx - x) / w;
+
+      if (x > 0) {
+        const n = idx - 1;
+        if (!bfsVisited[n] && !wallMap[n]) {
+          bfsVisited[n] = 1;
+          bfsQueue[tail++] = n;
+        }
+      }
+      if (x < w - 1) {
+        const n = idx + 1;
+        if (!bfsVisited[n] && !wallMap[n]) {
+          bfsVisited[n] = 1;
+          bfsQueue[tail++] = n;
+        }
+      }
+      if (y > 0) {
+        const n = idx - w;
+        if (!bfsVisited[n] && !wallMap[n]) {
+          bfsVisited[n] = 1;
+          bfsQueue[tail++] = n;
+        }
+      }
+      if (y < h - 1) {
+        const n = idx + w;
+        if (!bfsVisited[n] && !wallMap[n]) {
+          bfsVisited[n] = 1;
+          bfsQueue[tail++] = n;
+        }
+      }
+    }
+
+    const mask32 = new Uint32Array(regionMaskImgData.data.buffer);
+    mask32.fill(0);
+
+    // Fill visited pixels + 1px dilation strictly into adjacent wall edges
+    for (let i = 0; i < tail; i++) {
+      const idx = bfsQueue[i];
+      mask32[idx] = 0xFFFFFFFF;
+
+      const x = idx % w;
+      const y = (idx - x) / w;
+      const xMin = x > 0 ? x - 1 : x;
+      const xMax = x < w - 1 ? x + 1 : x;
+      const yMin = y > 0 ? y - 1 : y;
+      const yMax = y < h - 1 ? y + 1 : y;
+
+      for (let ny = yMin; ny <= yMax; ny++) {
+        const rowOff = ny * w;
+        for (let nx = xMin; nx <= xMax; nx++) {
+          const nIdx = rowOff + nx;
+          if (wallMap[nIdx] === 1) {
+            mask32[nIdx] = 0xFFFFFFFF;
+          }
+        }
+      }
+    }
+
+    regionMaskCtx.putImageData(regionMaskImgData, 0, 0);
+    return true;
+  }
+
+  /* =========================================================================
+   * 8. Painting Tools, Undo History & Pointer Event Loop
+   * ========================================================================= */
+  function pushUndoSnapshot() {
+    const snap = colorCtx.getImageData(0, 0, AppState.canvasW, AppState.canvasH);
+    AppState.undoStack.push(snap);
+    if (AppState.undoStack.length > MAX_UNDO_STEPS) {
+      AppState.undoStack.shift();
+    }
+    updateUndoButton();
+  }
+
+  function updateUndoButton() {
+    dom.btnUndo.disabled = AppState.undoStack.length <= 1;
+  }
+
+  function undoLastStep() {
+    if (AppState.undoStack.length <= 1) return;
+    AppState.undoStack.pop();
+    const prev = AppState.undoStack[AppState.undoStack.length - 1];
+    colorCtx.putImageData(prev, 0, 0);
+    updateUndoButton();
+    playSfx('tap');
+    scheduleAutoSave();
+    showToast('已復原上一步');
+  }
+
+  function clearAllColors() {
+    if (!confirm('確定要清除所有已塗上的顏色嗎？（黑白線稿會完整保留）')) return;
+    colorCtx.clearRect(0, 0, AppState.canvasW, AppState.canvasH);
+    pushUndoSnapshot();
+    playSfx('tap');
+    scheduleAutoSave();
+    showToast('已清除顏色，線稿保持鎖定');
+  }
+
+  function spawnFxRipple(normX, normY, hexColor) {
+    AppState.fxParticles.push({
+      nx: normX,
+      ny: normY,
+      color: hexColor,
+      age: 0,
+      life: 0.42
+    });
+  }
+
+  function updateFx(dt) {
+    if (!AppState.fxParticles.length) return;
+    for (let i = AppState.fxParticles.length - 1; i >= 0; i--) {
+      AppState.fxParticles[i].age += dt;
+      if (AppState.fxParticles[i].age >= AppState.fxParticles[i].life) {
+        AppState.fxParticles.splice(i, 1);
+      }
+    }
+  }
+
+  function renderFrame() {
+    // 1. Update clipped live stroke preview if dirty
+    if (AppState.strokeDirty) {
+      AppState.strokeDirty = false;
+      strokeTempCtx.clearRect(0, 0, AppState.canvasW, AppState.canvasH);
+      strokeTempCtx.globalCompositeOperation = 'source-over';
+      strokeTempCtx.drawImage(strokeRawCanvas, 0, 0);
+
+      if (AppState.regionLock && AppState.hasRegionLockMask) {
+        strokeTempCtx.globalCompositeOperation = 'destination-in';
+        strokeTempCtx.drawImage(regionMaskCanvas, 0, 0);
+        strokeTempCtx.globalCompositeOperation = 'source-over';
+      }
+    }
+
+    // 2. Render subtle FX ripples on HiDPI fxCanvas
+    const fw = dom.fxCanvas.width;
+    const fh = dom.fxCanvas.height;
+    fxCtx.clearRect(0, 0, fw, fh);
+    for (let i = 0; i < AppState.fxParticles.length; i++) {
+      const p = AppState.fxParticles[i];
+      const t = Math.min(1, p.age / p.life);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const radius = (8 + ease * 42) * (fw / AppState.canvasW);
+      fxCtx.save();
+      fxCtx.globalAlpha = (1 - t) * 0.65;
+      fxCtx.strokeStyle = p.color;
+      fxCtx.lineWidth = Math.max(2, 4 * (1 - t));
+      fxCtx.beginPath();
+      fxCtx.arc(p.nx * fw, p.ny * fh, radius, 0, Math.PI * 2);
+      fxCtx.stroke();
+      fxCtx.restore();
+    }
+  }
+
+  function mainLoop(timestamp) {
+    if (!AppState.lastFrameTime) AppState.lastFrameTime = timestamp;
+    const dt = Math.min(0.05, (timestamp - AppState.lastFrameTime) / 1000);
+    AppState.lastFrameTime = timestamp;
+
+    updateFx(dt);
+    renderFrame();
+    requestAnimationFrame(mainLoop);
+  }
+
+  function drawDabOnRaw(x, y) {
+    const tool = AppState.tool;
+    const size = AppState.brushSize;
+    const col = tool === 'eraser' ? '#ffffff' : AppState.color;
+
+    if (tool === 'brush' || tool === 'eraser') {
+      strokeRawCtx.fillStyle = col;
+      strokeRawCtx.beginPath();
+      strokeRawCtx.arc(x, y, size * 0.5, 0, Math.PI * 2);
+      strokeRawCtx.fill();
+    } else if (tool === 'crayon') {
+      const r = size * 0.52;
+      const dots = Math.max(10, Math.round(size * 0.95));
+      strokeRawCtx.fillStyle = col;
+      for (let i = 0; i < dots; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = Math.sqrt(Math.random()) * r;
+        const gx = x + Math.cos(angle) * dist;
+        const gy = y + Math.sin(angle) * dist;
+        const dotR = 0.8 + Math.random() * (size * 0.14);
+        strokeRawCtx.globalAlpha = 0.4 + Math.random() * 0.48;
+        strokeRawCtx.beginPath();
+        strokeRawCtx.arc(gx, gy, dotR, 0, Math.PI * 2);
+        strokeRawCtx.fill();
+      }
+      strokeRawCtx.globalAlpha = 1;
+    } else if (tool === 'airbrush') {
+      const r = size * 0.88;
+      const mistCount = Math.max(18, Math.round(size * 1.4));
+      strokeRawCtx.fillStyle = col;
+      for (let i = 0; i < mistCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        // Center-dense Gaussian-like scatter
+        const dist = Math.pow(Math.random(), 1.65) * r;
+        const mx = x + Math.cos(angle) * dist;
+        const my = y + Math.sin(angle) * dist;
+        strokeRawCtx.globalAlpha = 0.14 + Math.random() * 0.22;
+        strokeRawCtx.fillRect(mx, my, 1.8, 1.8);
+      }
+      strokeRawCtx.globalAlpha = 1;
+    }
+  }
+
+  function paintInterpolatedSegment(p0, p1) {
+    const dx = p1.x - p0.x;
+    const dy = p1.y - p0.y;
+    const dist = Math.hypot(dx, dy);
+    const step = Math.max(1.5, AppState.brushSize * 0.16);
+    const steps = Math.max(1, Math.ceil(dist / step));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      drawDabOnRaw(p0.x + dx * t, p0.y + dy * t);
+    }
+    AppState.strokeDirty = true;
+    AppState.strokeHasPaint = true;
+  }
+
+  function commitActiveStroke() {
+    if (!AppState.isDrawing) return;
+    AppState.isDrawing = false;
+    AppState.activePointerId = null;
+    AppState.lastPt = null;
+
+    if (AppState.strokeHasPaint) {
+      // Force final synchronous clip before merging into colorCanvas
+      strokeTempCtx.clearRect(0, 0, AppState.canvasW, AppState.canvasH);
+      strokeTempCtx.globalCompositeOperation = 'source-over';
+      strokeTempCtx.drawImage(strokeRawCanvas, 0, 0);
+      if (AppState.regionLock && AppState.hasRegionLockMask) {
+        strokeTempCtx.globalCompositeOperation = 'destination-in';
+        strokeTempCtx.drawImage(regionMaskCanvas, 0, 0);
+        strokeTempCtx.globalCompositeOperation = 'source-over';
+      }
+
+      if (AppState.tool === 'eraser') {
+        colorCtx.globalCompositeOperation = 'destination-out';
+        colorCtx.drawImage(strokeTempCanvas, 0, 0);
+        colorCtx.globalCompositeOperation = 'source-over';
+      } else {
+        colorCtx.globalCompositeOperation = 'source-over';
+        colorCtx.drawImage(strokeTempCanvas, 0, 0);
+      }
+
+      pushUndoSnapshot();
+      scheduleAutoSave();
+    }
+
+    strokeRawCtx.clearRect(0, 0, AppState.canvasW, AppState.canvasH);
+    strokeTempCtx.clearRect(0, 0, AppState.canvasW, AppState.canvasH);
+    AppState.strokeDirty = false;
+    AppState.strokeHasPaint = false;
+    AppState.hasRegionLockMask = false;
+  }
+
+  function initCanvasPointerHandlers() {
+    dom.canvasStage.addEventListener('pointerdown', (e) => {
+      if (AppState.viewMode) return;
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      if (AppState.isDrawing) return;
+
+      ensureAudioReady();
+
+      // Auto-collapse toolbox when player starts coloring
+      if (!dom.toolboxDrawer.classList.contains('is-collapsed')) {
+        setToolboxOpen(false);
+      }
+
+      const pt = clientToCanvasPoint(e.clientX, e.clientY);
+
+      if (AppState.tool === 'bucket') {
+        const ok = computeRegionMask(pt.x, pt.y);
+        if (!ok) {
+          playSfx('bump');
+          showToast('點到黑線囉！請點選空白區域上色');
+          return;
+        }
+        // Fill locked region with current color onto colorCanvas
+        strokeRawCtx.clearRect(0, 0, AppState.canvasW, AppState.canvasH);
+        strokeRawCtx.globalCompositeOperation = 'source-over';
+        strokeRawCtx.drawImage(regionMaskCanvas, 0, 0);
+        strokeRawCtx.globalCompositeOperation = 'source-in';
+        strokeRawCtx.fillStyle = AppState.color;
+        strokeRawCtx.fillRect(0, 0, AppState.canvasW, AppState.canvasH);
+        strokeRawCtx.globalCompositeOperation = 'source-over';
+
+        colorCtx.globalCompositeOperation = 'source-over';
+        colorCtx.drawImage(strokeRawCanvas, 0, 0);
+        strokeRawCtx.clearRect(0, 0, AppState.canvasW, AppState.canvasH);
+
+        pushUndoSnapshot();
+        spawnFxRipple(pt.x / AppState.canvasW, pt.y / AppState.canvasH, AppState.color);
+        playSfx('pop');
+        scheduleAutoSave();
+        return;
+      }
+
+      // Brush / Crayon / Airbrush / Eraser
+      if (AppState.regionLock) {
+        const ok = computeRegionMask(pt.x, pt.y);
+        if (!ok) {
+          playSfx('bump');
+          showToast('鎖定模式中：請從黑線內的空白處下筆');
+          return;
+        }
+        AppState.hasRegionLockMask = true;
+      } else {
+        AppState.hasRegionLockMask = false;
+      }
+
+      AppState.isDrawing = true;
+      AppState.activePointerId = e.pointerId;
+      AppState.lastPt = pt;
+      AppState.strokeHasPaint = false;
+
+      try {
+        dom.canvasStage.setPointerCapture(e.pointerId);
+      } catch (_) {}
+
+      strokeRawCtx.clearRect(0, 0, AppState.canvasW, AppState.canvasH);
+      drawDabOnRaw(pt.x, pt.y);
+      AppState.strokeDirty = true;
+      AppState.strokeHasPaint = true;
+    });
+
+    dom.canvasStage.addEventListener('pointermove', (e) => {
+      if (!AppState.isDrawing || e.pointerId !== AppState.activePointerId) return;
+      const pt = clientToCanvasPoint(e.clientX, e.clientY);
+      if (AppState.lastPt) {
+        paintInterpolatedSegment(AppState.lastPt, pt);
+      }
+      AppState.lastPt = pt;
+    });
+
+    const handlePointerEnd = (e) => {
+      if (!AppState.isDrawing || e.pointerId !== AppState.activePointerId) return;
+      try {
+        dom.canvasStage.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+      commitActiveStroke();
+    };
+
+    dom.canvasStage.addEventListener('pointerup', handlePointerEnd);
+    dom.canvasStage.addEventListener('pointercancel', handlePointerEnd);
+  }
+
+  function initWorkspacePanHandlers() {
+    const beginPinch = () => {
+      const pts = Array.from(AppState.activeViewPointers.values());
+      if (pts.length < 2) return;
+      const [p0, p1] = pts;
+      AppState.pinchStartDist = Math.max(10, Math.hypot(p1.x - p0.x, p1.y - p0.y));
+      AppState.pinchStartZoom = AppState.zoom;
+      AppState.pinchStartPanX = AppState.panX;
+      AppState.pinchStartPanY = AppState.panY;
+      AppState.pinchStartMidX = (p0.x + p1.x) * 0.5;
+      AppState.pinchStartMidY = (p0.y + p1.y) * 0.5;
+      AppState.isPanning = false;
+      AppState.panPointerId = null;
+    };
+
+    dom.workspace.addEventListener('pointerdown', (e) => {
+      if (!AppState.viewMode) return;
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+
+      AppState.activeViewPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { dom.workspace.setPointerCapture(e.pointerId); } catch (_) {}
+
+      if (AppState.activeViewPointers.size === 2) {
+        beginPinch();
+      } else if (AppState.activeViewPointers.size === 1 && AppState.zoom > 1) {
+        AppState.isPanning = true;
+        AppState.panPointerId = e.pointerId;
+        AppState.panStartClientX = e.clientX;
+        AppState.panStartClientY = e.clientY;
+        AppState.panStartX = AppState.panX;
+        AppState.panStartY = AppState.panY;
+        dom.workspace.classList.add('is-panning');
+      }
+    });
+
+    dom.workspace.addEventListener('pointermove', (e) => {
+      if (!AppState.viewMode || !AppState.activeViewPointers.has(e.pointerId)) return;
+      AppState.activeViewPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (AppState.activeViewPointers.size >= 2) {
+        const pts = Array.from(AppState.activeViewPointers.values());
+        const [p0, p1] = pts;
+        const dist = Math.max(10, Math.hypot(p1.x - p0.x, p1.y - p0.y));
+        const midX = (p0.x + p1.x) * 0.5;
+        const midY = (p0.y + p1.y) * 0.5;
+        const nextZoom = Math.round(Math.max(1, Math.min(4, AppState.pinchStartZoom * (dist / AppState.pinchStartDist))) * 100) / 100;
+        const ratio = nextZoom / AppState.pinchStartZoom;
+        AppState.zoom = nextZoom;
+        AppState.panX = AppState.pinchStartPanX * ratio + (midX - AppState.pinchStartMidX);
+        AppState.panY = AppState.pinchStartPanY * ratio + (midY - AppState.pinchStartMidY);
+        applyViewTransform();
+      } else if (AppState.isPanning && e.pointerId === AppState.panPointerId && AppState.zoom > 1) {
+        AppState.panX = AppState.panStartX + (e.clientX - AppState.panStartClientX);
+        AppState.panY = AppState.panStartY + (e.clientY - AppState.panStartClientY);
+        applyViewTransform();
+      }
+    });
+
+    const endPanPointer = (e) => {
+      if (!AppState.activeViewPointers.has(e.pointerId)) return;
+      AppState.activeViewPointers.delete(e.pointerId);
+      try { dom.workspace.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      if (AppState.activeViewPointers.size === 1 && AppState.viewMode && AppState.zoom > 1) {
+        const [remainId, pt] = AppState.activeViewPointers.entries().next().value;
+        AppState.isPanning = true;
+        AppState.panPointerId = remainId;
+        AppState.panStartClientX = pt.x;
+        AppState.panStartClientY = pt.y;
+        AppState.panStartX = AppState.panX;
+        AppState.panStartY = AppState.panY;
+        dom.workspace.classList.add('is-panning');
+      } else if (AppState.activeViewPointers.size === 0) {
+        AppState.isPanning = false;
+        AppState.panPointerId = null;
+        dom.workspace.classList.remove('is-panning');
+      }
+    };
+
+    dom.workspace.addEventListener('pointerup', endPanPointer);
+    dom.workspace.addEventListener('pointercancel', endPanPointer);
+
+    dom.workspace.addEventListener('wheel', (e) => {
+      if (!AppState.viewMode && !e.ctrlKey) return;
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 0.25 : -0.25;
+      setZoom(AppState.zoom + step);
+    }, { passive: false });
+  }
+
+  /* =========================================================================
+   * 9. Built-in 5 Closed Vector Coloring Templates (800x600)
+   * ========================================================================= */
+  const BUILTIN_TEMPLATES = [
+    {
+      id: 'cat',
+      title: '🐱 可愛小貓',
+      subtitle: '小貓與毛線球',
+      draw(ctx) {
+        const stroke = (fn) => {
+          ctx.beginPath();
+          fn();
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        };
+        // Cushion behind cat
+        stroke(() => {
+          ctx.ellipse(400, 488, 250, 74, 0, 0, Math.PI * 2);
+        });
+        // Tail (curled and closed)
+        stroke(() => {
+          ctx.moveTo(490, 435);
+          ctx.bezierCurveTo(615, 430, 650, 315, 585, 285);
+          ctx.bezierCurveTo(548, 268, 535, 315, 565, 332);
+          ctx.bezierCurveTo(592, 348, 565, 396, 485, 400);
+          ctx.closePath();
+        });
+        // Tail stripes (closed bands)
+        stroke(() => { ctx.ellipse(570, 386, 12, 22, 0.5, 0, Math.PI * 2); });
+        stroke(() => { ctx.ellipse(598, 335, 18, 12, -0.3, 0, Math.PI * 2); });
+
+        // Cat body
+        stroke(() => {
+          ctx.moveTo(315, 315);
+          ctx.bezierCurveTo(280, 410, 295, 495, 400, 495);
+          ctx.bezierCurveTo(505, 495, 520, 410, 485, 315);
+          ctx.closePath();
+        });
+        // Belly patch
+        stroke(() => {
+          ctx.ellipse(400, 420, 62, 62, 0, 0, Math.PI * 2);
+        });
+        // Front paws
+        stroke(() => { ctx.ellipse(348, 480, 32, 22, 0, 0, Math.PI * 2); });
+        stroke(() => { ctx.ellipse(452, 480, 32, 22, 0, 0, Math.PI * 2); });
+
+        // Ears outer
+        stroke(() => {
+          ctx.moveTo(295, 182);
+          ctx.lineTo(278, 86);
+          ctx.lineTo(362, 134);
+          ctx.closePath();
+        });
+        stroke(() => {
+          ctx.moveTo(505, 182);
+          ctx.lineTo(522, 86);
+          ctx.lineTo(438, 134);
+          ctx.closePath();
+        });
+        // Ears inner
+        stroke(() => {
+          ctx.moveTo(304, 168);
+          ctx.lineTo(294, 110);
+          ctx.lineTo(346, 142);
+          ctx.closePath();
+        });
+        stroke(() => {
+          ctx.moveTo(496, 168);
+          ctx.lineTo(506, 110);
+          ctx.lineTo(454, 142);
+          ctx.closePath();
+        });
+
+        // Head
+        stroke(() => {
+          ctx.ellipse(400, 222, 122, 98, 0, 0, Math.PI * 2);
+        });
+        // Forehead stripes
+        stroke(() => { ctx.roundRect(390, 132, 20, 34, 9); });
+        stroke(() => { ctx.roundRect(356, 142, 18, 28, 8); });
+        stroke(() => { ctx.roundRect(426, 142, 18, 28, 8); });
+
+        // Cheek blushes
+        stroke(() => { ctx.ellipse(322, 250, 22, 14, 0, 0, Math.PI * 2); });
+        stroke(() => { ctx.ellipse(478, 250, 22, 14, 0, 0, Math.PI * 2); });
+        // Eyes
+        stroke(() => { ctx.ellipse(354, 218, 20, 24, 0, 0, Math.PI * 2); });
+        stroke(() => { ctx.ellipse(446, 218, 20, 24, 0, 0, Math.PI * 2); });
+        // Pupils
+        ctx.fillStyle = '#000000';
+        ctx.beginPath(); ctx.arc(358, 220, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(442, 220, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(354, 214, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(438, 214, 3.5, 0, Math.PI * 2); ctx.fill();
+
+        // Nose & Smile
+        stroke(() => {
+          ctx.moveTo(386, 244);
+          ctx.lineTo(414, 244);
+          ctx.lineTo(400, 260);
+          ctx.closePath();
+        });
+        ctx.beginPath();
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 4.5;
+        ctx.moveTo(400, 260);
+        ctx.quadraticCurveTo(386, 280, 368, 272);
+        ctx.moveTo(400, 260);
+        ctx.quadraticCurveTo(414, 280, 432, 272);
+        ctx.stroke();
+
+        // Collar & Bell
+        stroke(() => { ctx.roundRect(330, 306, 140, 24, 12); });
+        stroke(() => { ctx.arc(400, 342, 20, 0, Math.PI * 2); });
+
+        // Yarn Ball (bottom left)
+        stroke(() => { ctx.arc(158, 456, 56, 0, Math.PI * 2); });
+        ctx.beginPath();
+        ctx.lineWidth = 4;
+        ctx.arc(158, 456, 54, 0.2, 2.8);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(118, 422);
+        ctx.quadraticCurveTo(160, 450, 198, 488);
+        ctx.moveTo(110, 456);
+        ctx.quadraticCurveTo(160, 444, 210, 456);
+        ctx.stroke();
+
+        // Decorative Heart & Stars (closed)
+        const drawHeart = (cx, cy, s) => stroke(() => {
+          ctx.moveTo(cx, cy + s * 0.45);
+          ctx.bezierCurveTo(cx - s, cy - s * 0.25, cx - s * 0.45, cy - s * 0.95, cx, cy - s * 0.35);
+          ctx.bezierCurveTo(cx + s * 0.45, cy - s * 0.95, cx + s, cy - s * 0.25, cx, cy + s * 0.45);
+          ctx.closePath();
+        });
+        drawHeart(160, 175, 42);
+        drawHeart(645, 175, 36);
+      }
+    },
+    {
+      id: 'fish',
+      title: '🐠 海底小魚',
+      subtitle: '熱帶魚、海星與泡泡',
+      draw(ctx) {
+        const stroke = (fn) => {
+          ctx.beginPath();
+          fn();
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        };
+
+        // Sandy sea floor (closed)
+        stroke(() => {
+          ctx.moveTo(-10, 510);
+          ctx.quadraticCurveTo(190, 470, 390, 508);
+          ctx.quadraticCurveTo(600, 545, 810, 495);
+          ctx.lineTo(810, 610);
+          ctx.lineTo(-10, 610);
+          ctx.closePath();
+        });
+
+        // Closed Seaweed fronds (left & right)
+        const drawSeaweed = (bx, by, h, flip) => stroke(() => {
+          ctx.moveTo(bx - 16, by);
+          ctx.bezierCurveTo(bx - 40 * flip, by - h * 0.35, bx + 32 * flip, by - h * 0.65, bx, by - h);
+          ctx.bezierCurveTo(bx + 42 * flip, by - h * 0.65, bx - 10 * flip, by - h * 0.35, bx + 18, by);
+          ctx.closePath();
+        });
+        drawSeaweed(92, 520, 210, 1);
+        drawSeaweed(146, 514, 155, -1);
+        drawSeaweed(692, 525, 225, -1);
+        drawSeaweed(636, 526, 150, 1);
+
+        // Starfish (bottom left)
+        stroke(() => {
+          const cx = 235, cy = 532, rOut = 44, rIn = 19;
+          for (let i = 0; i < 10; i++) {
+            const a = -Math.PI / 2 + (i * Math.PI) / 5;
+            const r = i % 2 === 0 ? rOut : rIn;
+            const px = cx + Math.cos(a) * r;
+            const py = cy + Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+        });
+
+        // Seashell (bottom right)
+        stroke(() => {
+          ctx.moveTo(525, 544);
+          ctx.quadraticCurveTo(492, 488, 548, 474);
+          ctx.quadraticCurveTo(598, 488, 565, 544);
+          ctx.closePath();
+        });
+
+        // Top & Bottom Fins
+        stroke(() => {
+          ctx.moveTo(335, 200);
+          ctx.quadraticCurveTo(370, 118, 445, 148);
+          ctx.quadraticCurveTo(435, 185, 425, 208);
+          ctx.closePath();
+        });
+        stroke(() => {
+          ctx.moveTo(355, 368);
+          ctx.quadraticCurveTo(385, 428, 438, 396);
+          ctx.lineTo(418, 362);
+          ctx.closePath();
+        });
+
+        // Tail Fin
+        stroke(() => {
+          ctx.moveTo(498, 285);
+          ctx.bezierCurveTo(575, 205, 622, 222, 590, 285);
+          ctx.bezierCurveTo(622, 348, 575, 365, 498, 285);
+          ctx.closePath();
+        });
+
+        // Main Fish Body
+        stroke(() => {
+          ctx.ellipse(368, 285, 146, 98, 0, 0, Math.PI * 2);
+        });
+
+        // Closed Decorative Stripes on Fish Body
+        stroke(() => { ctx.ellipse(340, 285, 22, 92, 0, 0, Math.PI * 2); });
+        stroke(() => { ctx.ellipse(416, 285, 20, 86, 0, 0, Math.PI * 2); });
+
+        // Side Fin
+        stroke(() => {
+          ctx.moveTo(324, 304);
+          ctx.quadraticCurveTo(374, 290, 368, 340);
+          ctx.quadraticCurveTo(336, 345, 324, 304);
+          ctx.closePath();
+        });
+
+        // Fish Eye & Smile
+        stroke(() => { ctx.arc(278, 260, 25, 0, Math.PI * 2); });
+        ctx.fillStyle = '#000000';
+        ctx.beginPath(); ctx.arc(274, 260, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(269, 254, 4, 0, Math.PI * 2); ctx.fill();
+
+        stroke(() => {
+          ctx.ellipse(252, 308, 24, 13, 0.15, 0, Math.PI * 2);
+        });
+
+        // Bubbles
+        [[186, 214, 24], [148, 152, 18], [198, 108, 14], [552, 138, 20], [596, 92, 14]].forEach(([bx, by, br]) => {
+          stroke(() => { ctx.arc(bx, by, br, 0, Math.PI * 2); });
+        });
+      }
+    },
+    {
+      id: 'rocket',
+      title: '🚀 太空火箭',
+      subtitle: '火箭、土星與閃亮星星',
+      draw(ctx) {
+        const stroke = (fn) => {
+          ctx.beginPath();
+          fn();
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        };
+
+        // Saturn Ring Back & Planet & Ring Front
+        stroke(() => { ctx.ellipse(165, 195, 92, 26, -0.35, 0, Math.PI * 2); });
+        stroke(() => { ctx.arc(165, 195, 48, 0, Math.PI * 2); });
+        stroke(() => {
+          ctx.ellipse(165, 195, 92, 24, -0.35, 0.12, Math.PI - 0.12);
+          ctx.ellipse(165, 195, 68, 14, -0.35, Math.PI - 0.12, 0.12, true);
+          ctx.closePath();
+        });
+
+        // Crescent Moon (top right)
+        stroke(() => {
+          ctx.arc(650, 145, 52, -1.1, 2.2);
+          ctx.quadraticCurveTo(632, 152, 672, 98);
+          ctx.closePath();
+        });
+
+        // Small Crater Planet (bottom right)
+        stroke(() => { ctx.arc(665, 445, 44, 0, Math.PI * 2); });
+        stroke(() => { ctx.arc(652, 434, 11, 0, Math.PI * 2); });
+        stroke(() => { ctx.arc(680, 458, 8, 0, Math.PI * 2); });
+
+        // Chunky Stars
+        const drawStar = (cx, cy, r) => stroke(() => {
+          for (let i = 0; i < 10; i++) {
+            const a = -Math.PI / 2 + (i * Math.PI) / 5;
+            const rad = i % 2 === 0 ? r : r * 0.46;
+            const px = cx + Math.cos(a) * rad;
+            const py = cy + Math.sin(a) * rad;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+        });
+        drawStar(150, 415, 34);
+        drawStar(605, 290, 30);
+        drawStar(270, 105, 24);
+
+        // Rocket Flame (outer & inner)
+        stroke(() => {
+          ctx.moveTo(356, 436);
+          ctx.quadraticCurveTo(340, 520, 400, 565);
+          ctx.quadraticCurveTo(460, 520, 444, 436);
+          ctx.closePath();
+        });
+        stroke(() => {
+          ctx.moveTo(376, 438);
+          ctx.quadraticCurveTo(370, 492, 400, 522);
+          ctx.quadraticCurveTo(430, 492, 424, 438);
+          ctx.closePath();
+        });
+
+        // Rocket Left & Right Fins
+        stroke(() => {
+          ctx.moveTo(324, 338);
+          ctx.quadraticCurveTo(256, 375, 268, 452);
+          ctx.lineTo(334, 418);
+          ctx.closePath();
+        });
+        stroke(() => {
+          ctx.moveTo(476, 338);
+          ctx.quadraticCurveTo(544, 375, 532, 452);
+          ctx.lineTo(466, 418);
+          ctx.closePath();
+        });
+
+        // Rocket Booster Nozzle
+        stroke(() => {
+          ctx.moveTo(346, 412);
+          ctx.lineTo(454, 412);
+          ctx.lineTo(442, 442);
+          ctx.lineTo(358, 442);
+          ctx.closePath();
+        });
+
+        // Rocket Main Fuselage
+        stroke(() => {
+          ctx.moveTo(400, 74);
+          ctx.bezierCurveTo(482, 162, 492, 315, 456, 414);
+          ctx.lineTo(344, 414);
+          ctx.bezierCurveTo(308, 315, 318, 162, 400, 74);
+          ctx.closePath();
+        });
+
+        // Nose Cone & Lower Band
+        stroke(() => {
+          ctx.moveTo(400, 74);
+          ctx.bezierCurveTo(442, 118, 456, 152, 464, 178);
+          ctx.lineTo(336, 178);
+          ctx.bezierCurveTo(344, 152, 358, 118, 400, 74);
+          ctx.closePath();
+        });
+        stroke(() => {
+          ctx.roundRect(338, 366, 124, 32, 8);
+        });
+
+        // Center Porthole Window
+        stroke(() => { ctx.arc(400, 264, 52, 0, Math.PI * 2); });
+        stroke(() => { ctx.arc(400, 264, 34, 0, Math.PI * 2); });
+      }
+    },
+    {
+      id: 'car',
+      title: '🚗 快樂小汽車',
+      subtitle: '小汽車、太陽與白雲',
+      draw(ctx) {
+        const stroke = (fn) => {
+          ctx.beginPath();
+          fn();
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        };
+
+        // Sun & Closed Sun Rays
+        stroke(() => { ctx.arc(670, 116, 46, 0, Math.PI * 2); });
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          const rx = 670 + Math.cos(a) * 68;
+          const ry = 116 + Math.sin(a) * 68;
+          stroke(() => { ctx.ellipse(rx, ry, 14, 7, a, 0, Math.PI * 2); });
+        }
+
+        // Fluffy Clouds
+        const drawCloud = (cx, cy, s) => stroke(() => {
+          ctx.moveTo(cx - 56 * s, cy + 16 * s);
+          ctx.arc(cx - 32 * s, cy, 26 * s, Math.PI * 0.65, Math.PI * 1.9);
+          ctx.arc(cx + 2 * s, cy - 12 * s, 32 * s, Math.PI * 1.05, Math.PI * 2.05);
+          ctx.arc(cx + 38 * s, cy + 2 * s, 24 * s, Math.PI * 1.25, Math.PI * 0.35);
+          ctx.closePath();
+        });
+        drawCloud(180, 128, 1.1);
+        drawCloud(445, 110, 0.9);
+
+        // Rolling Hills & Road (closed)
+        stroke(() => {
+          ctx.moveTo(-10, 440);
+          ctx.quadraticCurveTo(200, 385, 420, 435);
+          ctx.quadraticCurveTo(620, 380, 810, 435);
+          ctx.lineTo(810, 482);
+          ctx.lineTo(-10, 482);
+          ctx.closePath();
+        });
+        stroke(() => {
+          ctx.rect(-10, 482, 820, 128);
+        });
+        // Road dashes (closed)
+        [75, 255, 435, 615].forEach((rx) => {
+          stroke(() => { ctx.roundRect(rx, 534, 90, 18, 8); });
+        });
+
+        // Exhaust Puffs
+        stroke(() => { ctx.arc(135, 432, 22, 0, Math.PI * 2); });
+        stroke(() => { ctx.arc(82, 412, 28, 0, Math.PI * 2); });
+
+        // Car Cabin + Body (rounded silhouette)
+        stroke(() => {
+          ctx.moveTo(190, 432);
+          ctx.lineTo(190, 355);
+          ctx.quadraticCurveTo(192, 322, 246, 314);
+          ctx.lineTo(298, 232);
+          ctx.quadraticCurveTo(322, 206, 385, 206);
+          ctx.lineTo(488, 206);
+          ctx.quadraticCurveTo(534, 206, 560, 252);
+          ctx.lineTo(590, 312);
+          ctx.quadraticCurveTo(648, 320, 650, 366);
+          ctx.lineTo(650, 432);
+          ctx.closePath();
+        });
+
+        // Front & Back Windows
+        stroke(() => {
+          ctx.moveTo(278, 308);
+          ctx.lineTo(316, 234);
+          ctx.lineTo(394, 234);
+          ctx.lineTo(394, 308);
+          ctx.closePath();
+        });
+        stroke(() => {
+          ctx.moveTo(418, 234);
+          ctx.lineTo(506, 234);
+          ctx.lineTo(548, 308);
+          ctx.lineTo(418, 308);
+          ctx.closePath();
+        });
+
+        // Door Panel & Handle
+        stroke(() => { ctx.roundRect(384, 322, 134, 96, 14); });
+        stroke(() => { ctx.roundRect(410, 342, 32, 12, 6); });
+
+        // Headlight, Taillight & Bumpers
+        stroke(() => { ctx.ellipse(634, 368, 16, 24, 0, 0, Math.PI * 2); });
+        stroke(() => { ctx.roundRect(190, 352, 22, 34, 8); });
+        stroke(() => { ctx.roundRect(622, 410, 42, 24, 10); });
+        stroke(() => { ctx.roundRect(174, 410, 42, 24, 10); });
+
+        // Wheels & Hubcaps
+        [292, 548].forEach((wx) => {
+          stroke(() => { ctx.arc(wx, 446, 56, 0, Math.PI * 2); });
+          stroke(() => { ctx.arc(wx, 446, 28, 0, Math.PI * 2); });
+        });
+      }
+    },
+    {
+      id: 'sunflower',
+      title: '🌻 向日葵花園',
+      subtitle: '向日葵、小蜜蜂與蝴蝶',
+      draw(ctx) {
+        const stroke = (fn) => {
+          ctx.beginPath();
+          fn();
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        };
+
+        // Clouds
+        const drawCloud = (cx, cy) => stroke(() => {
+          ctx.moveTo(cx - 52, cy + 16);
+          ctx.arc(cx - 28, cy, 24, Math.PI * 0.65, Math.PI * 1.9);
+          ctx.arc(cx + 4, cy - 10, 30, Math.PI * 1.05, Math.PI * 2.05);
+          ctx.arc(cx + 36, cy + 2, 22, Math.PI * 1.25, Math.PI * 0.35);
+          ctx.closePath();
+        });
+        drawCloud(150, 106);
+        drawCloud(645, 114);
+
+        // Grassy Hill
+        stroke(() => {
+          ctx.moveTo(-10, 505);
+          ctx.quadraticCurveTo(220, 468, 420, 495);
+          ctx.quadraticCurveTo(630, 520, 810, 480);
+          ctx.lineTo(810, 610);
+          ctx.lineTo(-10, 610);
+          ctx.closePath();
+        });
+
+        // Flower Stem (closed thick path)
+        stroke(() => {
+          ctx.roundRect(386, 275, 28, 175, 10);
+        });
+
+        // Left & Right Leaves
+        stroke(() => {
+          ctx.moveTo(386, 378);
+          ctx.bezierCurveTo(295, 345, 265, 395, 315, 422);
+          ctx.bezierCurveTo(350, 442, 386, 412, 386, 394);
+          ctx.closePath();
+        });
+        stroke(() => {
+          ctx.moveTo(414, 355);
+          ctx.bezierCurveTo(505, 320, 535, 372, 485, 400);
+          ctx.bezierCurveTo(450, 420, 414, 392, 414, 372);
+          ctx.closePath();
+        });
+
+        // Flower Pot
+        stroke(() => {
+          ctx.moveTo(324, 448);
+          ctx.lineTo(476, 448);
+          ctx.lineTo(454, 558);
+          ctx.lineTo(346, 558);
+          ctx.closePath();
+        });
+        stroke(() => {
+          ctx.roundRect(310, 422, 180, 32, 10);
+        });
+
+        // Dual Ring of Closed Sunflower Petals
+        const petalCount = 12;
+        for (let i = 0; i < petalCount; i++) {
+          const a = (i * Math.PI * 2) / petalCount;
+          const px = 400 + Math.cos(a) * 104;
+          const py = 205 + Math.sin(a) * 104;
+          stroke(() => {
+            ctx.ellipse(px, py, 44, 24, a, 0, Math.PI * 2);
+          });
+        }
+
+        // Sunflower Smiling Center
+        stroke(() => { ctx.arc(400, 205, 70, 0, Math.PI * 2); });
+        ctx.fillStyle = '#000000';
+        ctx.beginPath(); ctx.arc(376, 195, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(424, 195, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 5;
+        ctx.arc(400, 210, 26, 0.2, Math.PI - 0.2);
+        ctx.stroke();
+
+        // Cute Butterfly (left)
+        stroke(() => { ctx.ellipse(152, 248, 34, 24, -0.4, 0, Math.PI * 2); });
+        stroke(() => { ctx.ellipse(214, 248, 34, 24, 0.4, 0, Math.PI * 2); });
+        stroke(() => { ctx.ellipse(160, 286, 26, 18, 0.35, 0, Math.PI * 2); });
+        stroke(() => { ctx.ellipse(206, 286, 26, 18, -0.35, 0, Math.PI * 2); });
+        stroke(() => { ctx.ellipse(183, 270, 11, 34, 0, 0, Math.PI * 2); });
+
+        // Cute Bee (right)
+        stroke(() => { ctx.ellipse(628, 224, 18, 28, -0.3, 0, Math.PI * 2); });
+        stroke(() => { ctx.ellipse(654, 224, 18, 28, 0.3, 0, Math.PI * 2); });
+        stroke(() => { ctx.ellipse(640, 264, 38, 26, 0, 0, Math.PI * 2); });
+        stroke(() => { ctx.ellipse(648, 264, 10, 24, 0, 0, Math.PI * 2); });
+        ctx.fillStyle = '#000000';
+        ctx.beginPath(); ctx.arc(618, 258, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  ];
+
+  function renderTemplatePreviewDataUrl(template) {
+    const c = document.createElement('canvas');
+    c.width = 800;
+    c.height = 600;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 800, 600);
+    template.draw(ctx);
+    return c.toDataURL('image/png');
+  }
+
+  /**
+   * Converts white paper pixels into transparent alpha while preserving pure black lines.
+   */
+  function extractTransparentLineLayer(sourceCtx, w, h) {
+    const imgData = sourceCtx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const lum = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+      if (lum < 145) {
+        d[i] = 0;
+        d[i + 1] = 0;
+        d[i + 2] = 0;
+        d[i + 3] = 255;
+      } else if (lum < 215) {
+        // Soft anti-aliased edge still black with proportional alpha
+        d[i] = 0;
+        d[i + 1] = 0;
+        d[i + 2] = 0;
+        d[i + 3] = Math.round(((215 - lum) / 70) * 255);
+      } else {
+        d[i] = 0;
+        d[i + 1] = 0;
+        d[i + 2] = 0;
+        d[i + 3] = 0;
+      }
+    }
+    return imgData;
+  }
+
+  function loadBuiltinTemplate(templateId, savedArtwork = null) {
+    const tpl = BUILTIN_TEMPLATES.find((t) => t.id === templateId) || BUILTIN_TEMPLATES[0];
+    setLogicalCanvasSize(800, 600);
+    resetViewTransform(true);
+
+    // Draw vector template on temporary white canvas, then extract transparent black-line layer
+    const temp = document.createElement('canvas');
+    temp.width = 800;
+    temp.height = 600;
+    const tctx = temp.getContext('2d', { willReadFrequently: true });
+    tctx.fillStyle = '#ffffff';
+    tctx.fillRect(0, 0, 800, 600);
+    tpl.draw(tctx);
+
+    const lineImg = extractTransparentLineLayer(tctx, 800, 600);
+    lineCtx.clearRect(0, 0, 800, 600);
+    lineCtx.putImageData(lineImg, 0, 0);
+    buildWallMap();
+
+    colorCtx.clearRect(0, 0, 800, 600);
+    AppState.activeKind = 'builtin';
+    AppState.activeTemplateId = tpl.id;
+    AppState.activeTitle = tpl.title;
+    AppState.activeLineDataUrl = null;
+    AppState.activeArtworkId = savedArtwork ? savedArtwork.id : ('art_' + Date.now());
+
+    if (savedArtwork && savedArtwork.colorDataUrl) {
+      restoreImageOnCanvas(colorCtx, savedArtwork.colorDataUrl, 800, 600, () => {
+        AppState.undoStack = [];
+        pushUndoSnapshot();
+      });
+    } else {
+      AppState.undoStack = [];
+      pushUndoSnapshot();
+      scheduleAutoSave();
+    }
+    showToast(`已載入「${tpl.title}」`);
+  }
+
+  function restoreImageOnCanvas(ctx, dataUrl, w, h, done) {
+    const img = new Image();
+    img.onload = () => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      if (done) done();
+    };
+    img.onerror = () => {
+      if (done) done();
+    };
+    img.src = dataUrl;
+  }
+
+  /* =========================================================================
+   * 10. Core Tech #2: Pure-JS Offline Photo-to-Outline Pipeline
+   * ========================================================================= */
+  function initPhotoModalEnvironment() {
+    const isSecure = window.isSecureContext || location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    const hasCamApi = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+    if (isSecure && hasCamApi) {
+      dom.btnStartLiveCam.style.display = 'inline-flex';
+      dom.cameraEnvNotice.style.display = 'none';
+    } else {
+      dom.btnStartLiveCam.style.display = 'none';
+      dom.btnSnapLiveCam.style.display = 'none';
+      dom.cameraEnvNotice.style.display = 'block';
+      dom.cameraEnvNotice.textContent = '💡 目前為本機離線開啟（或裝置不支援網頁即時預覽），請直接點擊「📷 拍照（呼叫後鏡頭）」或「🖼️ 從相簿選圖」來匯入照片！';
+    }
+  }
+
+  function stopLiveCamera() {
+    if (AppState.mediaStream) {
+      AppState.mediaStream.getTracks().forEach((t) => t.stop());
+      AppState.mediaStream = null;
+    }
+    dom.cameraVideo.srcObject = null;
+    dom.cameraVideo.style.display = 'none';
+    dom.btnSnapLiveCam.style.display = 'none';
+  }
+
+  async function startLiveCamera() {
+    try {
+      stopLiveCamera();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false
+      });
+      AppState.mediaStream = stream;
+      dom.cameraVideo.srcObject = stream;
+      dom.cameraVideo.style.display = 'block';
+      dom.photoPreviewCanvas.style.display = 'none';
+      dom.photoPlaceholder.style.display = 'none';
+      dom.btnSnapLiveCam.style.display = 'inline-flex';
+    } catch (_) {
+      dom.cameraEnvNotice.style.display = 'block';
+      dom.cameraEnvNotice.textContent = '⚠️ 無法開啟即時相機權限，請改用「📷 拍照（呼叫後鏡頭）」或「🖼️ 從相簿選圖」。';
+      stopLiveCamera();
+    }
+  }
+
+  function ingestPhotoDrawable(drawable, rawW, rawH) {
+    if (!rawW || !rawH) return;
+    stopLiveCamera();
+
+    const scale = Math.min(1, MAX_CANVAS_SIDE / Math.max(rawW, rawH));
+    const w = Math.max(120, Math.round(rawW * scale));
+    const h = Math.max(120, Math.round(rawH * scale));
+
+    const tmp = document.createElement('canvas');
+    tmp.width = w;
+    tmp.height = h;
+    const tctx = tmp.getContext('2d', { willReadFrequently: true });
+    tctx.drawImage(drawable, 0, 0, w, h);
+
+    const srcData = tctx.getImageData(0, 0, w, h);
+    const d = srcData.data;
+    const gray = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      gray[p] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+    }
+
+    AppState.photoSourceW = w;
+    AppState.photoSourceH = h;
+    AppState.photoGray = gray;
+    AppState.photoOriginalImageData = srcData;
+
+    dom.photoPreviewCanvas.width = w;
+    dom.photoPreviewCanvas.height = h;
+    dom.photoPreviewCanvas.style.display = 'block';
+    dom.photoPlaceholder.style.display = 'none';
+    dom.btnHoldOriginal.style.display = 'inline-flex';
+    dom.btnLockOutline.disabled = false;
+
+    schedulePhotoOutlineRender();
+  }
+
+  function handlePhotoFileSelected(file) {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      ingestPhotoDrawable(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      showToast('讀取圖片失敗，請換一張照片試試');
+    };
+    img.src = url;
+  }
+
+  /**
+   * Separable fast box blur (O(W*H) independent of radius).
+   */
+  function applyBoxBlur(src, w, h, radius) {
+    if (radius <= 0) return new Uint8Array(src);
+    const temp = new Float32Array(w * h);
+    const out = new Uint8Array(w * h);
+    const win = radius * 2 + 1;
+
+    // Horizontal pass
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      let sum = 0;
+      for (let k = -radius; k <= radius; k++) {
+        sum += src[row + Math.max(0, Math.min(w - 1, k))];
+      }
+      for (let x = 0; x < w; x++) {
+        temp[row + x] = sum / win;
+        const left = Math.max(0, x - radius);
+        const right = Math.min(w - 1, x + radius + 1);
+        sum += src[row + right] - src[row + left];
+      }
+    }
+
+    // Vertical pass
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let k = -radius; k <= radius; k++) {
+        sum += temp[Math.max(0, Math.min(h - 1, k)) * w + x];
+      }
+      for (let y = 0; y < h; y++) {
+        out[y * w + x] = Math.round(sum / win);
+        const top = Math.max(0, y - radius);
+        const bot = Math.min(h - 1, y + radius + 1);
+        sum += temp[bot * w + x] - temp[top * w + x];
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Bridges 1px and 2px gaps along horizontal, vertical, and diagonal axes.
+   */
+  function bridgeSmallGaps2px(src, w, h) {
+    const out = new Uint8Array(src);
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        const idx = row + x;
+        if (src[idx] === 1) continue;
+
+        // Horizontal 1px/2px gap
+        const hl1 = x >= 1 && src[idx - 1] === 1;
+        const hl2 = x >= 2 && src[idx - 2] === 1;
+        const hr1 = x + 1 < w && src[idx + 1] === 1;
+        const hr2 = x + 2 < w && src[idx + 2] === 1;
+        if ((hl1 && hr1) || (hl1 && hr2) || (hl2 && hr1)) {
+          out[idx] = 1;
+          continue;
+        }
+
+        // Vertical 1px/2px gap
+        const vt1 = y >= 1 && src[idx - w] === 1;
+        const vt2 = y >= 2 && src[idx - 2 * w] === 1;
+        const vb1 = y + 1 < h && src[idx + w] === 1;
+        const vb2 = y + 2 < h && src[idx + 2 * w] === 1;
+        if ((vt1 && vb1) || (vt1 && vb2) || (vt2 && vb1)) {
+          out[idx] = 1;
+          continue;
+        }
+
+        // Main diagonal (\) 1px/2px gap
+        const d1l1 = x >= 1 && y >= 1 && src[idx - w - 1] === 1;
+        const d1l2 = x >= 2 && y >= 2 && src[idx - 2 * w - 2] === 1;
+        const d1r1 = x + 1 < w && y + 1 < h && src[idx + w + 1] === 1;
+        const d1r2 = x + 2 < w && y + 2 < h && src[idx + 2 * w + 2] === 1;
+        if ((d1l1 && d1r1) || (d1l1 && d1r2) || (d1l2 && d1r1)) {
+          out[idx] = 1;
+          continue;
+        }
+
+        // Anti-diagonal (/) 1px/2px gap
+        const d2l1 = x + 1 < w && y >= 1 && src[idx - w + 1] === 1;
+        const d2l2 = x + 2 < w && y >= 2 && src[idx - 2 * w + 2] === 1;
+        const d2r1 = x >= 1 && y + 1 < h && src[idx + w - 1] === 1;
+        const d2r2 = x >= 2 && y + 2 < h && src[idx + 2 * w - 2] === 1;
+        if ((d2l1 && d2r1) || (d2l1 && d2r2) || (d2l2 && d2r1)) {
+          out[idx] = 1;
+        }
+      }
+    }
+    return out;
+  }
+
+  function morphDilateCircle(src, w, h, radius) {
+    if (radius <= 0) return new Uint8Array(src);
+    const out = new Uint8Array(w * h);
+    const rSq = radius * radius + 0.5;
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        if (src[row + x] !== 1) continue;
+        const x0 = Math.max(0, x - radius);
+        const x1 = Math.min(w - 1, x + radius);
+        const y0 = Math.max(0, y - radius);
+        const y1 = Math.min(h - 1, y + radius);
+        for (let ny = y0; ny <= y1; ny++) {
+          const dy = ny - y;
+          const nRow = ny * w;
+          for (let nx = x0; nx <= x1; nx++) {
+            const dx = nx - x;
+            if (dx * dx + dy * dy <= rSq) {
+              out[nRow + nx] = 1;
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  function morphErodeCircle(src, w, h, radius) {
+    if (radius <= 0) return new Uint8Array(src);
+    const out = new Uint8Array(w * h);
+    const rSq = radius * radius + 0.5;
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      const y0 = Math.max(0, y - radius);
+      const y1 = Math.min(h - 1, y + radius);
+      for (let x = 0; x < w; x++) {
+        if (src[row + x] !== 1) continue;
+        const x0 = Math.max(0, x - radius);
+        const x1 = Math.min(w - 1, x + radius);
+        let keep = true;
+        for (let ny = y0; ny <= y1 && keep; ny++) {
+          const dy = ny - y;
+          const nRow = ny * w;
+          for (let nx = x0; nx <= x1; nx++) {
+            const dx = nx - x;
+            if (dx * dx + dy * dy <= rSq && src[nRow + nx] !== 1) {
+              keep = false;
+              break;
+            }
+          }
+        }
+        if (keep) out[row + x] = 1;
+      }
+    }
+    return out;
+  }
+
+  function processPhotoOutlineNow() {
+    AppState.photoProcessPending = false;
+    if (!AppState.photoGray) return;
+
+    const w = AppState.photoSourceW;
+    const h = AppState.photoSourceH;
+    const pctx = dom.photoPreviewCanvas.getContext('2d');
+
+    if (AppState.photoHoldOriginal && AppState.photoOriginalImageData) {
+      pctx.putImageData(AppState.photoOriginalImageData, 0, 0);
+      return;
+    }
+
+    const total = w * h;
+    let blurred = AppState.photoGray;
+    const blurSteps = AppState.photoBlur;
+    if (blurSteps > 0) {
+      const r = blurSteps;
+      blurred = applyBoxBlur(blurred, w, h, r);
+      if (AppState.photoMode === 'outline') {
+        blurred = applyBoxBlur(blurred, w, h, Math.max(1, r - 1));
+      }
+    }
+
+    const binary = new Uint8Array(total); // 1 = black line, 0 = white paper
+
+    if (AppState.photoMode === 'outline') {
+      // Mode A: Sobel Edge Detection for 3D objects
+      const thresh = AppState.photoThreshold * 2.1;
+      for (let y = 1; y < h - 1; y++) {
+        const r0 = (y - 1) * w;
+        const r1 = y * w;
+        const r2 = (y + 1) * w;
+        for (let x = 1; x < w - 1; x++) {
+          const tl = blurred[r0 + x - 1], tc = blurred[r0 + x], tr = blurred[r0 + x + 1];
+          const ml = blurred[r1 + x - 1],                       mr = blurred[r1 + x + 1];
+          const bl = blurred[r2 + x - 1], bc = blurred[r2 + x], br = blurred[r2 + x + 1];
+
+          const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+          const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+          const mag = Math.abs(gx) + Math.abs(gy);
+          const isEdge = mag >= thresh ? 1 : 0;
+          binary[r1 + x] = AppState.photoInvert ? (isEdge ^ 1) : isEdge;
+        }
+      }
+    } else {
+      // Mode B: Integral-Image Adaptive Thresholding for photographed line art
+      const sat = new Int32Array((w + 1) * (h + 1));
+      const stride = w + 1;
+      for (let y = 1; y <= h; y++) {
+        let rowSum = 0;
+        const srcRow = (y - 1) * w;
+        const satRow = y * stride;
+        const prevRow = (y - 1) * stride;
+        for (let x = 1; x <= w; x++) {
+          rowSum += blurred[srcRow + x - 1];
+          sat[satRow + x] = sat[prevRow + x] + rowSum;
+        }
+      }
+      const winR = 15; // 31x31 adaptive window
+      const delta = Math.max(3, Math.round(AppState.photoThreshold * 0.32));
+      for (let y = 0; y < h; y++) {
+        const y1 = Math.max(0, y - winR);
+        const y2 = Math.min(h - 1, y + winR);
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+          const x1 = Math.max(0, x - winR);
+          const x2 = Math.min(w - 1, x + winR);
+          const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+          const sum = sat[(y2 + 1) * stride + (x2 + 1)]
+                    - sat[y1 * stride + (x2 + 1)]
+                    - sat[(y2 + 1) * stride + x1]
+                    + sat[y1 * stride + x1];
+          const mean = sum / area;
+          const px = blurred[row + x];
+          const isLine = AppState.photoInvert ? (px > mean + delta) : (px < mean - delta);
+          binary[row + x] = isLine ? 1 : 0;
+        }
+      }
+    }
+
+    // Optional Despeckle: remove tiny isolated black islands (< 16 px) via iterative 8-connected BFS
+    let cleaned = binary;
+    if (AppState.photoDespeckle) {
+      const visited = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      const minCluster = 16;
+      for (let i = 0; i < total; i++) {
+        if (cleaned[i] !== 1 || visited[i]) continue;
+        let head = 0, tail = 0;
+        visited[i] = 1;
+        queue[tail++] = i;
+        while (head < tail) {
+          const idx = queue[head++];
+          const cx = idx % w;
+          const cy = (idx - cx) / w;
+          const x0 = cx > 0 ? cx - 1 : cx;
+          const x1 = cx < w - 1 ? cx + 1 : cx;
+          const y0 = cy > 0 ? cy - 1 : cy;
+          const y1 = cy < h - 1 ? cy + 1 : cy;
+          for (let ny = y0; ny <= y1; ny++) {
+            const off = ny * w;
+            for (let nx = x0; nx <= x1; nx++) {
+              const nIdx = off + nx;
+              if (cleaned[nIdx] === 1 && !visited[nIdx]) {
+                visited[nIdx] = 1;
+                queue[tail++] = nIdx;
+              }
+            }
+          }
+        }
+        if (tail < minCluster) {
+          for (let k = 0; k < tail; k++) {
+            cleaned[queue[k]] = 0;
+          }
+        }
+      }
+    }
+
+    // Morphological Dilation (1..3px) to thicken outlines and seal tiny gaps
+    const dilR = Math.max(0, AppState.photoDilation - 1);
+    let finalLines = dilR > 0 ? morphDilateCircle(cleaned, w, h, dilR) : cleaned;
+
+    // Optional Strong Contour Close: bridge 2px gaps + morphological closing (dilate 2 -> erode 1)
+    if (AppState.photoStrongClose) {
+      finalLines = bridgeSmallGaps2px(finalLines, w, h);
+      finalLines = morphErodeCircle(morphDilateCircle(finalLines, w, h, 2), w, h, 1);
+    }
+
+    // Render crisp white-background / pure-black-line preview ImageData
+    const outImg = pctx.createImageData(w, h);
+    const out32 = new Uint32Array(outImg.data.buffer);
+    for (let i = 0; i < total; i++) {
+      out32[i] = finalLines[i] ? 0xFF000000 : 0xFFFFFFFF;
+    }
+    AppState.photoOutputImageData = outImg;
+    pctx.putImageData(outImg, 0, 0);
+  }
+
+  function schedulePhotoOutlineRender() {
+    if (AppState.photoProcessPending) return;
+    AppState.photoProcessPending = true;
+    requestAnimationFrame(processPhotoOutlineNow);
+  }
+
+  function lockPhotoOutlineToCanvas() {
+    if (!AppState.photoOutputImageData) return;
+    const w = AppState.photoSourceW;
+    const h = AppState.photoSourceH;
+
+    // Build transparent-background line layer directly from binary black lines
+    const lineImg = lineCtx.createImageData(w, h);
+    const src32 = new Uint32Array(AppState.photoOutputImageData.data.buffer);
+    const dst32 = new Uint32Array(lineImg.data.buffer);
+    for (let i = 0; i < src32.length; i++) {
+      // If pixel is black (0xFF000000), keep pure black opaque; else transparent
+      dst32[i] = src32[i] === 0xFF000000 ? 0xFF000000 : 0x00000000;
+    }
+
+    setLogicalCanvasSize(w, h);
+    resetViewTransform(true);
+    lineCtx.clearRect(0, 0, w, h);
+    lineCtx.putImageData(lineImg, 0, 0);
+    buildWallMap();
+
+    colorCtx.clearRect(0, 0, w, h);
+
+    AppState.activeKind = 'photo';
+    AppState.activeTemplateId = null;
+    AppState.activeTitle = '📷 自訂拍照線稿';
+    AppState.activeLineDataUrl = dom.lineCanvas.toDataURL('image/png');
+    AppState.activeArtworkId = 'art_' + Date.now();
+    AppState.undoStack = [];
+    pushUndoSnapshot();
+
+    closePhotoModal();
+    playSfx('chime');
+    scheduleAutoSave();
+    showToast('外框線已鎖定！現在可以放心上色囉');
+  }
+
+  /* =========================================================================
+   * 11. LocalStorage Persistence & Gallery UI
+   * ========================================================================= */
+  function loadStorageState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function persistStorageState() {
+    const payload = {
+      version: 1,
+      activeArtworkId: AppState.activeArtworkId,
+      customColors: AppState.customColors,
+      soundEnabled: AppState.soundEnabled,
+      regionLock: AppState.regionLock,
+      savedArtworks: AppState.savedArtworks
+    };
+    const write = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    try {
+      write();
+    } catch (err) {
+      // Prune oldest non-active saved artworks if storage quota is exceeded
+      while (AppState.savedArtworks.length > 1) {
+        const idx = AppState.savedArtworks.findIndex((a) => a.id !== AppState.activeArtworkId);
+        if (idx === -1) break;
+        AppState.savedArtworks.splice(idx, 1);
+        payload.savedArtworks = AppState.savedArtworks;
+        try {
+          write();
+          return;
+        } catch (_) {}
+      }
+    }
+  }
+
+  function buildMergedCanvas(targetW, targetH) {
+    const out = document.createElement('canvas');
+    out.width = targetW;
+    out.height = targetH;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(dom.colorCanvas, 0, 0, targetW, targetH);
+    ctx.drawImage(dom.lineCanvas, 0, 0, targetW, targetH);
+    return out;
+  }
+
+  function saveCurrentArtworkProgress() {
+    if (!AppState.activeArtworkId) return;
+
+    // Generate compact JPEG/PNG thumbnail
+    const tw = 240;
+    const th = Math.max(120, Math.round((AppState.canvasH / AppState.canvasW) * tw));
+    const thumbCanvas = buildMergedCanvas(tw, th);
+    const thumbDataUrl = thumbCanvas.toDataURL('image/jpeg', 0.78);
+    const colorDataUrl = dom.colorCanvas.toDataURL('image/png');
+
+    const entry = {
+      id: AppState.activeArtworkId,
+      title: AppState.activeTitle,
+      kind: AppState.activeKind,
+      templateId: AppState.activeTemplateId,
+      lineDataUrl: AppState.activeKind === 'photo' ? AppState.activeLineDataUrl : null,
+      colorDataUrl,
+      thumbDataUrl,
+      width: AppState.canvasW,
+      height: AppState.canvasH,
+      updatedAt: Date.now()
+    };
+
+    const existingIdx = AppState.savedArtworks.findIndex((a) => a.id === entry.id);
+    if (existingIdx >= 0) {
+      AppState.savedArtworks[existingIdx] = entry;
+    } else {
+      AppState.savedArtworks.unshift(entry);
+    }
+    AppState.savedArtworks.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    if (AppState.savedArtworks.length > 18) {
+      AppState.savedArtworks.length = 18;
+    }
+    persistStorageState();
+  }
+
+  function scheduleAutoSave() {
+    if (AppState.saveTimer) clearTimeout(AppState.saveTimer);
+    AppState.saveTimer = setTimeout(() => {
+      saveCurrentArtworkProgress();
+    }, 350);
+  }
+
+  function openSavedArtwork(art) {
+    if (!art) return;
+    if (art.kind === 'photo' && art.lineDataUrl) {
+      const w = art.width || 800;
+      const h = art.height || 600;
+      setLogicalCanvasSize(w, h);
+      resetViewTransform(true);
+      AppState.activeKind = 'photo';
+      AppState.activeTemplateId = null;
+      AppState.activeTitle = art.title || '📷 自訂拍照線稿';
+      AppState.activeLineDataUrl = art.lineDataUrl;
+      AppState.activeArtworkId = art.id;
+
+      restoreImageOnCanvas(lineCtx, art.lineDataUrl, w, h, () => {
+        buildWallMap();
+        if (art.colorDataUrl) {
+          restoreImageOnCanvas(colorCtx, art.colorDataUrl, w, h, () => {
+            AppState.undoStack = [];
+            pushUndoSnapshot();
+          });
+        } else {
+          colorCtx.clearRect(0, 0, w, h);
+          AppState.undoStack = [];
+          pushUndoSnapshot();
+        }
+      });
+      showToast(`已開啟「${AppState.activeTitle}」`);
+    } else {
+      loadBuiltinTemplate(art.templateId || 'cat', art);
+    }
+  }
+
+  function renderGalleryModal() {
+    dom.builtinTemplateGrid.innerHTML = '';
+    BUILTIN_TEMPLATES.forEach((tpl) => {
+      const card = document.createElement('div');
+      card.className = 'gallery-card';
+      const thumbWrap = document.createElement('div');
+      thumbWrap.className = 'gallery-thumb-wrap';
+      const img = document.createElement('img');
+      img.alt = tpl.title;
+      img.src = renderTemplatePreviewDataUrl(tpl);
+      thumbWrap.appendChild(img);
+
+      const meta = document.createElement('div');
+      meta.className = 'gallery-card-meta';
+      const title = document.createElement('p');
+      title.className = 'gallery-card-title';
+      title.textContent = tpl.title;
+      const sub = document.createElement('p');
+      sub.className = 'gallery-card-sub';
+      sub.textContent = tpl.subtitle;
+
+      const actions = document.createElement('div');
+      actions.className = 'gallery-card-actions';
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'btn-primary btn-open';
+      openBtn.textContent = '開始新著色';
+      openBtn.addEventListener('click', () => {
+        loadBuiltinTemplate(tpl.id, null);
+        closeGalleryModal();
+        playSfx('tap');
+      });
+      actions.appendChild(openBtn);
+      meta.append(title, sub, actions);
+      card.append(thumbWrap, meta);
+      dom.builtinTemplateGrid.appendChild(card);
+    });
+
+    dom.savedArtworkGrid.innerHTML = '';
+    if (!AppState.savedArtworks.length) {
+      const emptyMsg = document.createElement('p');
+      emptyMsg.style.color = 'var(--text-sub)';
+      emptyMsg.textContent = '目前尚未有其他存檔，上色後會自動保存於此處！';
+      dom.savedArtworkGrid.appendChild(emptyMsg);
+      return;
+    }
+
+    AppState.savedArtworks.forEach((art) => {
+      const card = document.createElement('div');
+      card.className = 'gallery-card' + (art.id === AppState.activeArtworkId ? ' is-current' : '');
+      const thumbWrap = document.createElement('div');
+      thumbWrap.className = 'gallery-thumb-wrap';
+      const img = document.createElement('img');
+      img.alt = art.title || '著色作品';
+      img.src = art.thumbDataUrl || '';
+      thumbWrap.appendChild(img);
+
+      const meta = document.createElement('div');
+      meta.className = 'gallery-card-meta';
+      const title = document.createElement('p');
+      title.className = 'gallery-card-title';
+      title.textContent = (art.id === AppState.activeArtworkId ? '★ ' : '') + (art.title || '未命名作品');
+
+      const d = new Date(art.updatedAt || Date.now());
+      const sub = document.createElement('p');
+      sub.className = 'gallery-card-sub';
+      sub.textContent = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+      const actions = document.createElement('div');
+      actions.className = 'gallery-card-actions';
+
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'btn-open';
+      openBtn.textContent = '繼續畫';
+      openBtn.addEventListener('click', () => {
+        openSavedArtwork(art);
+        closeGalleryModal();
+        playSfx('tap');
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-danger';
+      delBtn.setAttribute('aria-label', '刪除作品');
+      delBtn.textContent = '🗑️';
+      delBtn.addEventListener('click', () => {
+        AppState.savedArtworks = AppState.savedArtworks.filter((item) => item.id !== art.id);
+        if (art.id === AppState.activeArtworkId) {
+          AppState.activeArtworkId = 'art_' + Date.now();
+        }
+        persistStorageState();
+        renderGalleryModal();
+        playSfx('tap');
+      });
+
+      actions.append(openBtn, delBtn);
+      meta.append(title, sub, actions);
+      card.append(thumbWrap, meta);
+      dom.savedArtworkGrid.appendChild(card);
+    });
+  }
+
+  /* =========================================================================
+   * 12. Windows Paint-Style 2D Canvas Color Picker
+   * ========================================================================= */
+  function hsvToHex(h, s, v) {
+    const c = v * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = v - c;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0').toUpperCase();
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  function hexToHsv(hex) {
+    const clean = hex.replace('#', '');
+    if (clean.length !== 6) return { h: 0, s: 1, v: 1 };
+    const r = parseInt(clean.slice(0, 2), 16) / 255;
+    const g = parseInt(clean.slice(2, 4), 16) / 255;
+    const b = parseInt(clean.slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+    let h = 0;
+    if (d !== 0) {
+      if (max === r) h = 60 * (((g - b) / d) % 6);
+      else if (max === g) h = 60 * ((b - r) / d + 2);
+      else h = 60 * ((r - g) / d + 4);
+    }
+    if (h < 0) h += 360;
+    const s = max === 0 ? 0 : d / max;
+    return { h, s, v: max };
+  }
+
+  function renderColorPickerCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+    // 2D Saturation / Value Canvas
+    const svRect = dom.pickerSvWrap.getBoundingClientRect();
+    const svW = Math.max(120, Math.round(svRect.width * dpr));
+    const svH = Math.max(100, Math.round(svRect.height * dpr));
+    if (dom.pickerSvCanvas.width !== svW || dom.pickerSvCanvas.height !== svH) {
+      dom.pickerSvCanvas.width = svW;
+      dom.pickerSvCanvas.height = svH;
+    }
+    const svCtx = dom.pickerSvCanvas.getContext('2d');
+    svCtx.clearRect(0, 0, svW, svH);
+    svCtx.fillStyle = `hsl(${AppState.pickerHue}, 100%, 50%)`;
+    svCtx.fillRect(0, 0, svW, svH);
+
+    const whiteGrad = svCtx.createLinearGradient(0, 0, svW, 0);
+    whiteGrad.addColorStop(0, '#ffffff');
+    whiteGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    svCtx.fillStyle = whiteGrad;
+    svCtx.fillRect(0, 0, svW, svH);
+
+    const blackGrad = svCtx.createLinearGradient(0, 0, 0, svH);
+    blackGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    blackGrad.addColorStop(1, '#000000');
+    svCtx.fillStyle = blackGrad;
+    svCtx.fillRect(0, 0, svW, svH);
+
+    // 1D Rainbow Hue Bar
+    const hueRect = dom.pickerHueWrap.getBoundingClientRect();
+    const hW = Math.max(120, Math.round(hueRect.width * dpr));
+    const hH = Math.max(24, Math.round(hueRect.height * dpr));
+    if (dom.pickerHueCanvas.width !== hW || dom.pickerHueCanvas.height !== hH) {
+      dom.pickerHueCanvas.width = hW;
+      dom.pickerHueCanvas.height = hH;
+    }
+    const hCtx = dom.pickerHueCanvas.getContext('2d');
+    const hueGrad = hCtx.createLinearGradient(0, 0, hW, 0);
+    [0, 60, 120, 180, 240, 300, 360].forEach((deg) => {
+      hueGrad.addColorStop(deg / 360, `hsl(${deg}, 100%, 50%)`);
+    });
+    hCtx.fillStyle = hueGrad;
+    hCtx.fillRect(0, 0, hW, hH);
+
+    updatePickerCursorsAndPreview();
+  }
+
+  function updatePickerCursorsAndPreview() {
+    dom.pickerSvCursor.style.left = (AppState.pickerSat * 100) + '%';
+    dom.pickerSvCursor.style.top = ((1 - AppState.pickerVal) * 100) + '%';
+    dom.pickerHueCursor.style.left = ((AppState.pickerHue / 360) * 100) + '%';
+
+    const hex = hsvToHex(AppState.pickerHue, AppState.pickerSat, AppState.pickerVal);
+    dom.pickerPreviewBox.style.backgroundColor = hex;
+    dom.pickerHexText.textContent = hex;
+  }
+
+  function initColorPickerControls() {
+    const updateSvFromPointer = (e) => {
+      const rect = dom.pickerSvWrap.getBoundingClientRect();
+      AppState.pickerSat = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      AppState.pickerVal = 1 - Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      updatePickerCursorsAndPreview();
+    };
+    const updateHueFromPointer = (e) => {
+      const rect = dom.pickerHueWrap.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      AppState.pickerHue = ratio * 359.9;
+      renderColorPickerCanvases();
+    };
+
+    dom.pickerSvWrap.addEventListener('pointerdown', (e) => {
+      AppState.pickerDragMode = 'sv';
+      try { dom.pickerSvWrap.setPointerCapture(e.pointerId); } catch (_) {}
+      updateSvFromPointer(e);
+    });
+    dom.pickerSvWrap.addEventListener('pointermove', (e) => {
+      if (AppState.pickerDragMode === 'sv') updateSvFromPointer(e);
+    });
+    const endSv = (e) => {
+      if (AppState.pickerDragMode === 'sv') {
+        AppState.pickerDragMode = null;
+        try { dom.pickerSvWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+    };
+    dom.pickerSvWrap.addEventListener('pointerup', endSv);
+    dom.pickerSvWrap.addEventListener('pointercancel', endSv);
+
+    dom.pickerHueWrap.addEventListener('pointerdown', (e) => {
+      AppState.pickerDragMode = 'hue';
+      try { dom.pickerHueWrap.setPointerCapture(e.pointerId); } catch (_) {}
+      updateHueFromPointer(e);
+    });
+    dom.pickerHueWrap.addEventListener('pointermove', (e) => {
+      if (AppState.pickerDragMode === 'hue') updateHueFromPointer(e);
+    });
+    const endHue = (e) => {
+      if (AppState.pickerDragMode === 'hue') {
+        AppState.pickerDragMode = null;
+        try { dom.pickerHueWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+    };
+    dom.pickerHueWrap.addEventListener('pointerup', endHue);
+    dom.pickerHueWrap.addEventListener('pointercancel', endHue);
+  }
+
+  /* =========================================================================
+   * 13. UI Wiring, Swatches, Toolbox, Modals & PNG Export
+   * ========================================================================= */
+  function setToolboxOpen(open) {
+    dom.toolboxDrawer.classList.toggle('is-collapsed', !open);
+    dom.btnToggleToolbox.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function selectTool(toolName) {
+    AppState.tool = toolName;
+    dom.toolGrid.querySelectorAll('.tool-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.tool === toolName);
+    });
+    updateBrushPreview();
+  }
+
+  function selectColor(hex) {
+    AppState.color = hex;
+    if (AppState.tool === 'eraser') {
+      selectTool('brush');
+    }
+    dom.topColorDot.style.backgroundColor = hex;
+    updateBrushPreview();
+    renderSwatches();
+  }
+
+  function updateBrushPreview() {
+    const px = Math.max(6, Math.round(AppState.brushSize * 0.56));
+    dom.brushSizeLabel.textContent = `${AppState.brushSize} px`;
+    dom.brushPreviewDot.style.width = px + 'px';
+    dom.brushPreviewDot.style.height = px + 'px';
+    dom.brushPreviewDot.style.backgroundColor = AppState.tool === 'eraser' ? '#cbd5e1' : AppState.color;
+    dom.topColorDot.style.backgroundColor = AppState.color;
+  }
+
+  function updateLockIndicator() {
+    dom.regionLockToggle.checked = AppState.regionLock;
+    const zoomSuffix = AppState.zoom > 1 ? ` · ${Math.round(AppState.zoom * 100)}%` : '';
+    if (AppState.viewMode) {
+      dom.lockChip.textContent = `🔍 檢視縮放模式（${Math.round(AppState.zoom * 100)}%）`;
+      dom.lockChip.classList.remove('is-unlocked');
+      dom.lockChip.classList.add('is-view-mode');
+    } else if (AppState.regionLock) {
+      dom.lockChip.textContent = '🛡️ 不超線鎖定中' + zoomSuffix;
+      dom.lockChip.classList.remove('is-unlocked', 'is-view-mode');
+    } else {
+      dom.lockChip.textContent = '🎨 自由塗鴉模式（油漆桶仍不超線）' + zoomSuffix;
+      dom.lockChip.classList.remove('is-view-mode');
+      dom.lockChip.classList.add('is-unlocked');
+    }
+  }
+
+  function renderSwatches() {
+    dom.presetSwatchGrid.innerHTML = '';
+    PRESET_COLORS.forEach((hex) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch-btn' + (AppState.color.toUpperCase() === hex.toUpperCase() ? ' is-active' : '');
+      btn.style.backgroundColor = hex;
+      btn.setAttribute('aria-label', '顏色 ' + hex);
+      btn.addEventListener('click', () => {
+        selectColor(hex);
+        playSfx('tap');
+      });
+      dom.presetSwatchGrid.appendChild(btn);
+    });
+
+    dom.customSwatchGrid.innerHTML = '';
+    AppState.customColors.forEach((hex, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      if (hex) {
+        btn.className = 'swatch-btn' + (AppState.color.toUpperCase() === hex.toUpperCase() ? ' is-active' : '');
+        btn.style.backgroundColor = hex;
+        btn.setAttribute('aria-label', '自訂顏色 ' + hex);
+        btn.addEventListener('click', () => {
+          selectColor(hex);
+          playSfx('tap');
+        });
+      } else {
+        btn.className = 'swatch-btn is-empty';
+        btn.textContent = '+';
+        btn.setAttribute('aria-label', '新增自訂色');
+        btn.addEventListener('click', () => {
+          AppState.nextCustomSlot = idx;
+          openColorPickerModal();
+        });
+      }
+      dom.customSwatchGrid.appendChild(btn);
+    });
+  }
+
+  function openGalleryModal() {
+    renderGalleryModal();
+    dom.galleryModal.classList.remove('is-hidden');
+  }
+  function closeGalleryModal() {
+    dom.galleryModal.classList.add('is-hidden');
+  }
+
+  function openPhotoModal() {
+    initPhotoModalEnvironment();
+    dom.photoModal.classList.remove('is-hidden');
+  }
+  function closePhotoModal() {
+    stopLiveCamera();
+    dom.photoModal.classList.add('is-hidden');
+  }
+
+  function openColorPickerModal() {
+    const hsv = hexToHsv(AppState.color);
+    AppState.pickerHue = hsv.h;
+    AppState.pickerSat = hsv.s;
+    AppState.pickerVal = hsv.v;
+    dom.colorPickerModal.classList.remove('is-hidden');
+    requestAnimationFrame(renderColorPickerCanvases);
+  }
+  function closeColorPickerModal() {
+    dom.colorPickerModal.classList.add('is-hidden');
+  }
+
+  function toggleFullscreen() {
+    const docEl = document.documentElement;
+    if (!document.fullscreenElement) {
+      if (docEl.requestFullscreen) {
+        docEl.requestFullscreen().catch(() => showToast('此瀏覽器不支援一鍵全螢幕'));
+      } else {
+        showToast('可透過「加入主畫面」使用全螢幕 PWA');
+      }
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  function exportMergedPng() {
+    const merged = buildMergedCanvas(AppState.canvasW, AppState.canvasH);
+    const link = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 10);
+    link.download = `magic-coloring-${stamp}.png`;
+    link.href = merged.toDataURL('image/png');
+    link.click();
+    playSfx('chime');
+    showToast('已匯出完整著色圖片（PNG）！');
+  }
+
+  function bindUiEvents() {
+    dom.btnToggleToolbox.addEventListener('click', () => {
+      const opening = dom.toolboxDrawer.classList.contains('is-collapsed');
+      setToolboxOpen(opening);
+      playSfx('tap');
+    });
+    dom.btnCloseToolbox.addEventListener('click', () => {
+      setToolboxOpen(false);
+      playSfx('tap');
+    });
+
+    dom.toolGrid.querySelectorAll('.tool-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectTool(btn.dataset.tool);
+        playSfx('tap');
+      });
+    });
+
+    dom.brushSizeSlider.addEventListener('input', () => {
+      AppState.brushSize = Number(dom.brushSizeSlider.value);
+      updateBrushPreview();
+    });
+
+    dom.regionLockToggle.addEventListener('change', () => {
+      AppState.regionLock = dom.regionLockToggle.checked;
+      updateLockIndicator();
+      persistStorageState();
+      playSfx('tap');
+    });
+
+    dom.btnUndo.addEventListener('click', undoLastStep);
+    dom.btnClearColors.addEventListener('click', clearAllColors);
+    dom.btnSavePng.addEventListener('click', exportMergedPng);
+    dom.btnFullscreen.addEventListener('click', () => {
+      toggleFullscreen();
+      playSfx('tap');
+    });
+
+    // Zoom & pan view mode controls
+    dom.btnViewMode.addEventListener('click', () => {
+      setViewMode(!AppState.viewMode);
+      playSfx('tap');
+    });
+    dom.btnExitViewMode.addEventListener('click', () => {
+      setViewMode(false);
+      playSfx('tap');
+    });
+    dom.btnZoomIn.addEventListener('click', () => {
+      setZoom(AppState.zoom + 0.5);
+      playSfx('tap');
+    });
+    dom.btnZoomOut.addEventListener('click', () => {
+      setZoom(AppState.zoom - 0.5);
+      playSfx('tap');
+    });
+    dom.btnZoomReset.addEventListener('click', () => {
+      resetViewTransform(false);
+      playSfx('tap');
+      showToast('已重置為 100%');
+    });
+
+    dom.btnSoundToggle.addEventListener('click', () => {
+      AppState.soundEnabled = !AppState.soundEnabled;
+      dom.btnSoundToggle.textContent = AppState.soundEnabled ? '🔊' : '🔇';
+      if (AppState.soundEnabled) playSfx('tap');
+      persistStorageState();
+    });
+
+    // Gallery modal
+    dom.btnGallery.addEventListener('click', () => {
+      saveCurrentArtworkProgress();
+      openGalleryModal();
+      playSfx('tap');
+    });
+    dom.btnCloseGallery.addEventListener('click', closeGalleryModal);
+    dom.btnCloseGalleryFooter.addEventListener('click', closeGalleryModal);
+    dom.btnGalleryToPhoto.addEventListener('click', () => {
+      closeGalleryModal();
+      openPhotoModal();
+    });
+
+    // Photo-to-outline modal
+    dom.btnPhotoOutline.addEventListener('click', () => {
+      openPhotoModal();
+      playSfx('tap');
+    });
+    dom.btnClosePhoto.addEventListener('click', closePhotoModal);
+    dom.btnCancelPhoto.addEventListener('click', closePhotoModal);
+
+    dom.inputCameraCapture.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handlePhotoFileSelected(e.target.files[0]);
+      e.target.value = '';
+    });
+    dom.inputAlbumPick.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handlePhotoFileSelected(e.target.files[0]);
+      e.target.value = '';
+    });
+    dom.btnStartLiveCam.addEventListener('click', startLiveCamera);
+    dom.btnSnapLiveCam.addEventListener('click', () => {
+      if (!dom.cameraVideo.videoWidth) return;
+      ingestPhotoDrawable(dom.cameraVideo, dom.cameraVideo.videoWidth, dom.cameraVideo.videoHeight);
+      playSfx('pop');
+    });
+
+    const holdOrigStart = () => {
+      AppState.photoHoldOriginal = true;
+      schedulePhotoOutlineRender();
+    };
+    const holdOrigEnd = () => {
+      if (!AppState.photoHoldOriginal) return;
+      AppState.photoHoldOriginal = false;
+      schedulePhotoOutlineRender();
+    };
+    dom.btnHoldOriginal.addEventListener('pointerdown', holdOrigStart);
+    dom.btnHoldOriginal.addEventListener('pointerup', holdOrigEnd);
+    dom.btnHoldOriginal.addEventListener('pointercancel', holdOrigEnd);
+    dom.btnHoldOriginal.addEventListener('pointerleave', holdOrigEnd);
+
+    const setExtractMode = (mode) => {
+      AppState.photoMode = mode;
+      dom.btnModeOutline.classList.toggle('is-active', mode === 'outline');
+      dom.btnModeScan.classList.toggle('is-active', mode === 'scan');
+      schedulePhotoOutlineRender();
+      playSfx('tap');
+    };
+    dom.btnModeOutline.addEventListener('click', () => setExtractMode('outline'));
+    dom.btnModeScan.addEventListener('click', () => setExtractMode('scan'));
+
+    dom.rangeThreshold.addEventListener('input', () => {
+      AppState.photoThreshold = Number(dom.rangeThreshold.value);
+      dom.valThreshold.textContent = String(AppState.photoThreshold);
+      schedulePhotoOutlineRender();
+    });
+    dom.rangeBlur.addEventListener('input', () => {
+      AppState.photoBlur = Number(dom.rangeBlur.value);
+      dom.valBlur.textContent = String(AppState.photoBlur);
+      schedulePhotoOutlineRender();
+    });
+    dom.rangeDilation.addEventListener('input', () => {
+      AppState.photoDilation = Number(dom.rangeDilation.value);
+      dom.valDilation.textContent = `${AppState.photoDilation} px`;
+      schedulePhotoOutlineRender();
+    });
+    dom.chkDespeckle.addEventListener('change', () => {
+      AppState.photoDespeckle = dom.chkDespeckle.checked;
+      schedulePhotoOutlineRender();
+    });
+    dom.chkStrongClose.addEventListener('change', () => {
+      AppState.photoStrongClose = dom.chkStrongClose.checked;
+      schedulePhotoOutlineRender();
+    });
+    dom.chkInvert.addEventListener('change', () => {
+      AppState.photoInvert = dom.chkInvert.checked;
+      schedulePhotoOutlineRender();
+    });
+
+    dom.btnLockOutline.addEventListener('click', lockPhotoOutlineToCanvas);
+
+    // Custom 2D Color Picker Modal
+    dom.btnOpenColorPicker.addEventListener('click', () => {
+      openColorPickerModal();
+      playSfx('tap');
+    });
+    dom.btnCloseColorPicker.addEventListener('click', closeColorPickerModal);
+    dom.btnSaveCustomSlot.addEventListener('click', () => {
+      const hex = hsvToHex(AppState.pickerHue, AppState.pickerSat, AppState.pickerVal);
+      AppState.customColors[AppState.nextCustomSlot] = hex;
+      AppState.nextCustomSlot = (AppState.nextCustomSlot + 1) % AppState.customColors.length;
+      selectColor(hex);
+      persistStorageState();
+      closeColorPickerModal();
+      playSfx('pop');
+      showToast(`已將 ${hex} 存入自訂色票`);
+    });
+    dom.btnApplyPickedColor.addEventListener('click', () => {
+      const hex = hsvToHex(AppState.pickerHue, AppState.pickerSat, AppState.pickerVal);
+      selectColor(hex);
+      closeColorPickerModal();
+      playSfx('tap');
+    });
+
+    // ResizeObserver & window resize (CSS scaling ONLY, never clear canvases!)
+    window.addEventListener('resize', fitCanvasStage);
+    document.addEventListener('fullscreenchange', () => {
+      setTimeout(fitCanvasStage, 60);
+    });
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => fitCanvasStage()).observe(dom.workspace);
+    }
+  }
+
+  /* =========================================================================
+   * 14. Boot Sequence
+   * ========================================================================= */
+  function boot() {
+    initPwaAssets();
+    installTouchGuards();
+    initCanvasPointerHandlers();
+    initWorkspacePanHandlers();
+    initColorPickerControls();
+    bindUiEvents();
+
+    const stored = loadStorageState();
+    if (stored) {
+      if (Array.isArray(stored.customColors) && stored.customColors.length === 6) {
+        AppState.customColors = stored.customColors;
+      }
+      if (typeof stored.soundEnabled === 'boolean') {
+        AppState.soundEnabled = stored.soundEnabled;
+      }
+      if (typeof stored.regionLock === 'boolean') {
+        AppState.regionLock = stored.regionLock;
+      }
+      if (Array.isArray(stored.savedArtworks)) {
+        AppState.savedArtworks = stored.savedArtworks;
+      }
+      const lastArt = AppState.savedArtworks.find((a) => a.id === stored.activeArtworkId) || AppState.savedArtworks[0];
+      if (lastArt) {
+        openSavedArtwork(lastArt);
+      } else {
+        loadBuiltinTemplate('cat', null);
+      }
+    } else {
+      loadBuiltinTemplate('cat', null);
+    }
+
+    dom.btnSoundToggle.textContent = AppState.soundEnabled ? '🔊' : '🔇';
+    updateLockIndicator();
+    updateBrushPreview();
+    renderSwatches();
+    fitCanvasStage();
+    requestAnimationFrame(mainLoop);
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
