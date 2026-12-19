@@ -619,6 +619,33 @@
   }
 
   /* Gallery Cards */
+  .gallery-cat-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .gallery-cat-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 600;
+    background: #f1f5f9;
+    border: 1.5px solid var(--border-soft);
+    color: var(--text-main);
+    white-space: nowrap;
+  }
+
+  .gallery-cat-btn.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(255, 107, 74, 0.25);
+  }
+
   .gallery-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
@@ -1008,7 +1035,8 @@
     </div>
     <div class="modal-body scrollable-panel">
       <div>
-        <h3 class="section-label">內建向量黑白著色圖案（5張）</h3>
+        <h3 class="section-label" id="builtinGalleryHeading">內建向量黑白著色圖案（55張）</h3>
+        <div class="gallery-cat-bar" id="galleryCategoryBar"></div>
         <div class="gallery-grid" id="builtinTemplateGrid"></div>
       </div>
       <div>
@@ -1333,6 +1361,7 @@
 
     undoStack: [],
     savedArtworks: [],
+    galleryCategory: 'all',
 
     // Pointer & stroke tracking
     isDrawing: false,
@@ -1438,6 +1467,8 @@
     btnCloseGallery: document.getElementById('btnCloseGallery'),
     btnCloseGalleryFooter: document.getElementById('btnCloseGalleryFooter'),
     btnGalleryToPhoto: document.getElementById('btnGalleryToPhoto'),
+    builtinGalleryHeading: document.getElementById('builtinGalleryHeading'),
+    galleryCategoryBar: document.getElementById('galleryCategoryBar'),
     builtinTemplateGrid: document.getElementById('builtinTemplateGrid'),
     savedArtworkGrid: document.getElementById('savedArtworkGrid'),
 
@@ -2216,11 +2247,103 @@
   }
 
   /* =========================================================================
-   * 9. Built-in 5 Closed Vector Coloring Templates (800x600)
+   * 9. Built-in 55 Closed Vector Coloring Templates (800x600)
    * ========================================================================= */
+  const GALLERY_CATEGORIES = [
+    { id: 'all', label: '✨ 全部' },
+    { id: 'animals', label: '🐾 可愛動物' },
+    { id: 'nature', label: '🌊 海洋與自然' },
+    { id: 'vehicles', label: '🚗 交通與太空' },
+    { id: 'food', label: '🍰 美食甜點' },
+    { id: 'fantasy', label: '🏰 童話與生活' }
+  ];
+
+  function makeVecHelper(ctx) {
+    const shape = (fn, lw = 5) => {
+      ctx.beginPath();
+      fn();
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    };
+    const circle = (x, y, r, lw = 5) => shape(() => { ctx.arc(x, y, r, 0, Math.PI * 2); }, lw);
+    const ellipse = (x, y, rx, ry, rot = 0, lw = 5) => shape(() => { ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); }, lw);
+    const rect = (x, y, w, h, r = 10, lw = 5) => shape(() => { ctx.roundRect(x, y, w, h, r); }, lw);
+    const poly = (pts, lw = 5) => shape(() => {
+      pts.forEach(([px, py], i) => { if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+      ctx.closePath();
+    }, lw);
+    const star = (cx, cy, rOut, rIn = rOut * 0.46, n = 5, lw = 5) => shape(() => {
+      for (let i = 0; i < n * 2; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / n;
+        const rad = i % 2 === 0 ? rOut : rIn;
+        const px = cx + Math.cos(a) * rad;
+        const py = cy + Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }, lw);
+    const heart = (cx, cy, s, lw = 5) => shape(() => {
+      ctx.moveTo(cx, cy + s * 0.45);
+      ctx.bezierCurveTo(cx - s, cy - s * 0.25, cx - s * 0.45, cy - s * 0.95, cx, cy - s * 0.35);
+      ctx.bezierCurveTo(cx + s * 0.45, cy - s * 0.95, cx + s, cy - s * 0.25, cx, cy + s * 0.45);
+      ctx.closePath();
+    }, lw);
+    const cloud = (cx, cy, s = 1, lw = 5) => shape(() => {
+      ctx.moveTo(cx - 56 * s, cy + 16 * s);
+      ctx.arc(cx - 32 * s, cy, 26 * s, Math.PI * 0.65, Math.PI * 1.9);
+      ctx.arc(cx + 2 * s, cy - 12 * s, 32 * s, Math.PI * 1.05, Math.PI * 2.05);
+      ctx.arc(cx + 38 * s, cy + 2 * s, 24 * s, Math.PI * 1.25, Math.PI * 0.35);
+      ctx.closePath();
+    }, lw);
+    const dot = (x, y, r) => {
+      ctx.fillStyle = '#000000';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const eye = (x, y, r = 16, lookX = 0) => {
+      circle(x, y, r, 5);
+      dot(x + lookX, y + 1, Math.max(3, r * 0.44));
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x + lookX - r * 0.16, y - r * 0.22, Math.max(1.5, r * 0.18), 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const smile = (x, y, r = 20, lw = 4.5) => {
+      ctx.beginPath();
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.arc(x, y, r, 0.22, Math.PI - 0.22);
+      ctx.stroke();
+    };
+    const line = (x1, y1, x2, y2, lw = 5) => {
+      ctx.beginPath();
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    };
+    const petalRing = (cx, cy, count, dist, rx, ry, lw = 5) => {
+      for (let i = 0; i < count; i++) {
+        const a = (i * Math.PI * 2) / count;
+        ellipse(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, rx, ry, a, lw);
+      }
+    };
+    return { shape, circle, ellipse, rect, poly, star, heart, cloud, eye, smile, dot, line, petalRing };
+  }
+
   const BUILTIN_TEMPLATES = [
     {
       id: 'cat',
+      category: 'animals',
       title: '🐱 可愛小貓',
       subtitle: '小貓與毛線球',
       draw(ctx) {
@@ -2362,6 +2485,7 @@
     },
     {
       id: 'fish',
+      category: 'nature',
       title: '🐠 海底小魚',
       subtitle: '熱帶魚、海星與泡泡',
       draw(ctx) {
@@ -2478,6 +2602,7 @@
     },
     {
       id: 'rocket',
+      category: 'vehicles',
       title: '🚀 太空火箭',
       subtitle: '火箭、土星與閃亮星星',
       draw(ctx) {
@@ -2594,6 +2719,7 @@
     },
     {
       id: 'car',
+      category: 'vehicles',
       title: '🚗 快樂小汽車',
       subtitle: '小汽車、太陽與白雲',
       draw(ctx) {
@@ -2700,6 +2826,7 @@
     },
     {
       id: 'sunflower',
+      category: 'nature',
       title: '🌻 向日葵花園',
       subtitle: '向日葵、小蜜蜂與蝴蝶',
       draw(ctx) {
@@ -2804,18 +2931,1228 @@
         ctx.fillStyle = '#000000';
         ctx.beginPath(); ctx.arc(618, 258, 4.5, 0, Math.PI * 2); ctx.fill();
       }
+    },
+    /* ---------- Animals (10 new) ---------- */
+    {
+      id: 'dog', category: 'animals', title: '🐶 快樂小狗', subtitle: '垂耳小狗與骨頭',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.ellipse(400, 505, 270, 68);
+        v.shape(() => { ctx.moveTo(492, 425); ctx.bezierCurveTo(568, 405, 595, 325, 558, 308); ctx.bezierCurveTo(532, 298, 520, 345, 535, 368); ctx.bezierCurveTo(518, 392, 488, 398, 482, 402); ctx.closePath(); });
+        v.shape(() => { ctx.moveTo(318, 315); ctx.bezierCurveTo(285, 420, 300, 495, 400, 495); ctx.bezierCurveTo(500, 495, 515, 420, 482, 315); ctx.closePath(); });
+        v.ellipse(400, 424, 58, 60);
+        v.ellipse(348, 482, 32, 22); v.ellipse(452, 482, 32, 22);
+        v.ellipse(275, 232, 44, 88, 0.25); v.ellipse(525, 232, 44, 88, -0.25);
+        v.ellipse(400, 224, 122, 98);
+        v.ellipse(354, 206, 26, 30); v.ellipse(446, 206, 26, 30);
+        v.eye(354, 210, 18, 2); v.eye(446, 210, 18, -2);
+        v.ellipse(400, 264, 52, 34);
+        v.ellipse(400, 246, 20, 13); v.dot(400, 246, 10);
+        v.smile(400, 256, 24);
+        v.rect(330, 308, 140, 26, 12); v.circle(400, 346, 18);
+        // Bone
+        v.circle(135, 434, 20); v.circle(135, 470, 20); v.circle(235, 434, 20); v.circle(235, 470, 20);
+        v.rect(138, 438, 94, 28, 10);
+        // Paw print badge
+        v.circle(650, 180, 26); v.circle(622, 142, 12); v.circle(650, 132, 12); v.circle(678, 142, 12);
+        v.heart(155, 175, 38);
+      }
+    },
+    {
+      id: 'bunny', category: 'animals', title: '🐰 小白兔', subtitle: '長耳兔與大紅蘿蔔',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.shape(() => { ctx.moveTo(-10, 490); ctx.quadraticCurveTo(220, 455, 420, 488); ctx.quadraticCurveTo(640, 520, 810, 475); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+        v.cloud(150, 110, 0.9); v.cloud(660, 120, 0.85);
+        v.circle(500, 455, 38);
+        v.ellipse(342, 122, 32, 86, -0.14); v.ellipse(458, 122, 32, 86, 0.14);
+        v.ellipse(342, 126, 15, 58, -0.14); v.ellipse(458, 126, 15, 58, 0.14);
+        v.ellipse(400, 412, 92, 98); v.ellipse(400, 425, 54, 62);
+        v.ellipse(346, 490, 36, 20); v.ellipse(454, 490, 36, 20);
+        v.ellipse(400, 268, 108, 88);
+        v.ellipse(328, 294, 22, 14); v.ellipse(472, 294, 22, 14);
+        v.eye(360, 258, 18, 2); v.eye(440, 258, 18, -2);
+        v.poly([[388, 282], [412, 282], [400, 296]]); v.smile(400, 296, 18);
+        // Carrot
+        v.ellipse(172, 392, 16, 34, -0.45); v.ellipse(196, 386, 14, 38, 0.05); v.ellipse(222, 394, 16, 34, 0.45);
+        v.shape(() => { ctx.moveTo(156, 418); ctx.lineTo(234, 418); ctx.quadraticCurveTo(212, 526, 195, 545); ctx.quadraticCurveTo(176, 526, 156, 418); ctx.closePath(); });
+        v.rect(170, 444, 34, 10, 5); v.rect(188, 476, 28, 10, 5);
+        v.petalRing(628, 435, 6, 24, 16, 11); v.circle(628, 435, 14);
+      }
+    },
+    {
+      id: 'panda', category: 'animals', title: '🐼 大熊貓', subtitle: '熊貓與竹子葉',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Bamboo left & right
+        [[112, 90], [164, 165], [642, 110], [692, 185]].forEach(([bx, topY]) => {
+          v.rect(bx, topY, 26, 460 - topY, 6);
+          v.rect(bx - 4, topY + 90, 34, 12, 4);
+          v.rect(bx - 4, topY + 200, 34, 12, 4);
+        });
+        v.ellipse(166, 142, 32, 12, -0.45); v.ellipse(84, 210, 32, 12, 0.4);
+        v.ellipse(616, 165, 32, 12, 0.45); v.ellipse(738, 250, 32, 12, -0.4);
+        // Ground
+        v.ellipse(400, 512, 290, 62);
+        // Body & limbs
+        v.ellipse(400, 405, 118, 108);
+        v.ellipse(400, 416, 68, 72);
+        v.ellipse(294, 385, 38, 66, 0.45); v.ellipse(506, 385, 38, 66, -0.45);
+        v.ellipse(322, 488, 46, 32, -0.2); v.ellipse(478, 488, 46, 32, 0.2);
+        v.circle(322, 488, 16); v.circle(478, 488, 16);
+        // Ears & head
+        v.circle(306, 136, 42); v.circle(494, 136, 42);
+        v.ellipse(400, 232, 124, 104);
+        v.ellipse(346, 224, 34, 42, -0.2); v.ellipse(454, 224, 34, 42, 0.2);
+        v.eye(348, 222, 16, 2); v.eye(452, 222, 16, -2);
+        v.ellipse(400, 260, 22, 14); v.dot(400, 260, 9);
+        v.smile(400, 270, 22);
+        v.heart(400, 418, 30);
+      }
+    },
+    {
+      id: 'penguin', category: 'animals', title: '🐧 胖企鵝', subtitle: '企鵝、圍巾與冰塊',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.ellipse(400, 505, 290, 66);
+        v.cloud(155, 105, 0.9); v.cloud(645, 118, 0.85);
+        // Snowflakes / snowballs
+        [[112, 220, 18], [156, 320, 14], [678, 240, 20], [642, 345, 14]].forEach(([x, y, r]) => v.circle(x, y, r));
+        // Flippers
+        v.ellipse(268, 345, 38, 92, 0.42); v.ellipse(532, 345, 38, 92, -0.42);
+        // Feet
+        v.ellipse(348, 494, 42, 22); v.ellipse(452, 494, 42, 22);
+        // Body
+        v.ellipse(400, 328, 126, 168);
+        v.ellipse(400, 368, 86, 112);
+        // Face patch
+        v.ellipse(362, 232, 46, 48); v.ellipse(438, 232, 46, 48);
+        v.eye(362, 226, 17, 2); v.eye(438, 226, 17, -2);
+        v.poly([[376, 250], [424, 250], [400, 286]]);
+        // Scarf
+        v.rect(318, 296, 164, 34, 15);
+        v.rect(424, 324, 38, 92, 12);
+        v.rect(424, 386, 38, 18, 6);
+        // Cute beanie hat
+        v.shape(() => { ctx.moveTo(324, 168); ctx.bezierCurveTo(340, 88, 460, 88, 476, 168); ctx.closePath(); });
+        v.rect(316, 154, 168, 28, 12); v.circle(400, 92, 22);
+      }
+    },
+    {
+      id: 'elephant', category: 'animals', title: '🐘 噴水小象', subtitle: '大耳小象與馬戲團球',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.ellipse(400, 505, 290, 62);
+        // Water fountain droplets from trunk
+        [[215, 130, 18], [160, 155, 16], [190, 92, 14], [122, 198, 15], [250, 172, 13]].forEach(([x, y, r]) => v.circle(x, y, r));
+        // Big ears
+        v.ellipse(278, 255, 88, 108, 0.15); v.ellipse(522, 255, 88, 108, -0.15);
+        v.ellipse(278, 255, 52, 72, 0.15); v.ellipse(522, 255, 52, 72, -0.15);
+        // Legs & body
+        v.ellipse(400, 412, 118, 86);
+        v.rect(318, 442, 48, 68, 16); v.rect(434, 442, 48, 68, 16);
+        v.ellipse(342, 502, 24, 14); v.ellipse(458, 502, 24, 14);
+        // Head
+        v.ellipse(400, 248, 102, 92);
+        v.eye(362, 232, 17, -2); v.eye(438, 232, 17, 2);
+        // Trunk curving up-left
+        v.shape(() => {
+          ctx.moveTo(372, 272);
+          ctx.bezierCurveTo(366, 360, 255, 365, 235, 265);
+          ctx.bezierCurveTo(228, 230, 268, 222, 274, 258);
+          ctx.bezierCurveTo(286, 316, 336, 315, 334, 268);
+          ctx.closePath();
+        });
+        // Circus ball
+        v.circle(642, 446, 58);
+        v.ellipse(642, 446, 24, 56);
+        v.circle(642, 446, 16);
+        // Party hat
+        v.poly([[364, 168], [436, 168], [400, 92]]);
+        v.circle(400, 88, 14);
+      }
+    },
+    {
+      id: 'giraffe', category: 'animals', title: '🦒 長頸鹿', subtitle: '長頸鹿與大樹葉',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.shape(() => { ctx.moveTo(-10, 505); ctx.quadraticCurveTo(250, 470, 500, 500); ctx.quadraticCurveTo(680, 520, 810, 488); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+        // Tree on right
+        v.rect(620, 235, 42, 280, 12);
+        v.cloud(640, 200, 1.35);
+        v.ellipse(540, 200, 26, 16, -0.3);
+        // Legs
+        v.rect(250, 420, 32, 102, 10); v.rect(310, 430, 32, 92, 10);
+        v.rect(388, 425, 32, 97, 10); v.rect(448, 420, 32, 102, 10);
+        // Body
+        v.ellipse(362, 392, 118, 66);
+        v.ellipse(322, 385, 22, 16); v.ellipse(396, 404, 24, 18); v.ellipse(442, 372, 16, 14);
+        // Long neck
+        v.poly([[388, 355], [442, 355], [488, 152], [438, 148]]);
+        v.ellipse(438, 290, 18, 14); v.ellipse(456, 236, 17, 12); v.ellipse(430, 192, 14, 11);
+        // Tail
+        v.ellipse(226, 426, 18, 32, 0.3);
+        // Ossicones & ears
+        v.rect(442, 72, 14, 52, 6); v.circle(449, 68, 13);
+        v.rect(476, 72, 14, 52, 6); v.circle(483, 68, 13);
+        v.ellipse(412, 132, 32, 14, -0.45); v.ellipse(518, 132, 32, 14, 0.45);
+        // Head
+        v.ellipse(474, 146, 56, 46);
+        v.ellipse(498, 162, 32, 24);
+        v.eye(456, 134, 11, 2); v.smile(498, 164, 14, 4);
+        // Sun & cloud
+        v.circle(135, 115, 44);
+        v.petalRing(135, 115, 8, 66, 14, 7);
+        v.cloud(290, 115, 0.8);
+      }
+    },
+    {
+      id: 'owl', category: 'animals', title: '🦉 樹枝貓頭鷹', subtitle: '貓頭鷹與夜空彎月',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Moon & stars
+        v.shape(() => { ctx.arc(655, 135, 50, -1.1, 2.2); ctx.quadraticCurveTo(638, 142, 676, 90); ctx.closePath(); });
+        v.star(150, 125, 30); v.star(245, 92, 20); v.star(540, 108, 22);
+        // Tree branch
+        v.rect(40, 448, 720, 46, 22);
+        v.ellipse(135, 422, 38, 18, -0.45); v.ellipse(668, 418, 38, 18, 0.45);
+        // Wings
+        v.ellipse(278, 318, 46, 96, 0.3); v.ellipse(522, 318, 46, 96, -0.3);
+        // Ear tufts
+        v.poly([[298, 198], [286, 108], [362, 160]]);
+        v.poly([[502, 198], [514, 108], [438, 160]]);
+        // Body
+        v.ellipse(400, 302, 124, 148);
+        v.ellipse(400, 344, 86, 92);
+        // Feathers on tummy
+        [[364, 326], [400, 326], [436, 326], [382, 362], [418, 362], [400, 396]].forEach(([fx, fy]) => v.circle(fx, fy, 18));
+        // Big owl eyes
+        v.circle(350, 222, 42); v.circle(450, 222, 42);
+        v.eye(350, 222, 24, 2); v.eye(450, 222, 24, -2);
+        // Beak
+        v.poly([[380, 248], [420, 248], [400, 290]]);
+        // Claws
+        [342, 362, 382, 418, 438, 458].forEach((cx) => v.ellipse(cx, 446, 10, 18));
+      }
+    },
+    {
+      id: 'dino', category: 'animals', title: '🦕 微笑小恐龍', subtitle: '小恐龍、火山與棕櫚',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Volcano far right
+        v.poly([[560, 495], [642, 260], [698, 260], [780, 495]]);
+        v.cloud(670, 195, 0.9);
+        v.cloud(170, 115, 0.95);
+        v.circle(135, 110, 32);
+        // Ground
+        v.shape(() => { ctx.moveTo(-10, 490); ctx.quadraticCurveTo(260, 465, 520, 492); ctx.quadraticCurveTo(680, 510, 810, 480); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+        // Dorsal plates along back & tail
+        [[185, 398], [225, 355], [272, 316], [335, 296], [420, 250], [435, 196]].forEach(([px, py]) => v.circle(px, py, 24));
+        // Tail + Body
+        v.shape(() => {
+          ctx.moveTo(148, 468);
+          ctx.bezierCurveTo(185, 345, 310, 285, 425, 328);
+          ctx.bezierCurveTo(492, 352, 498, 468, 412, 482);
+          ctx.lineTo(148, 468);
+          ctx.closePath();
+        });
+        v.ellipse(360, 422, 86, 48);
+        // Spots
+        v.circle(268, 378, 18); v.circle(318, 356, 22); v.circle(218, 422, 14);
+        // Legs
+        v.rect(288, 442, 48, 66, 16); v.rect(388, 442, 48, 66, 16);
+        // Neck & head
+        v.poly([[398, 348], [462, 355], [492, 198], [422, 192]]);
+        v.ellipse(492, 188, 74, 52);
+        v.eye(472, 174, 15, 2); v.dot(536, 184, 5);
+        v.smile(505, 198, 22);
+      }
+    },
+    {
+      id: 'turtle', category: 'animals', title: '🐢 微笑海龜', subtitle: '海龜、海浪與泡泡',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Bubbles
+        [[150, 145, 24], [196, 100, 15], [648, 142, 22], [692, 200, 14]].forEach(([x, y, r]) => v.circle(x, y, r));
+        // Waves
+        v.shape(() => { ctx.moveTo(-10, 505); ctx.quadraticCurveTo(200, 465, 400, 508); ctx.quadraticCurveTo(600, 545, 810, 495); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+        // Flippers & tail
+        v.ellipse(255, 275, 46, 86, -0.8); v.ellipse(545, 275, 46, 86, 0.8);
+        v.ellipse(268, 412, 42, 72, 0.7); v.ellipse(532, 412, 42, 72, -0.7);
+        v.poly([[384, 446], [416, 446], [400, 492]]);
+        // Head
+        v.ellipse(400, 172, 62, 66);
+        v.eye(378, 158, 14, 0); v.eye(422, 158, 14, 0);
+        v.smile(400, 186, 18);
+        // Shell
+        v.ellipse(400, 336, 152, 134);
+        v.ellipse(400, 336, 126, 108);
+        // Shell geometric plates
+        v.poly([[400, 268], [452, 298], [452, 358], [400, 388], [348, 358], [348, 298]]);
+        v.ellipse(400, 248, 36, 18); v.ellipse(400, 422, 36, 18);
+        v.ellipse(314, 300, 24, 36, 0.4); v.ellipse(486, 300, 24, 36, -0.4);
+        v.ellipse(314, 372, 24, 36, -0.4); v.ellipse(486, 372, 24, 36, 0.4);
+      }
+    },
+    {
+      id: 'unicorn', category: 'animals', title: '🦄 夢幻獨角獸', subtitle: '獨角獸、彩虹與星星',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Rainbow arch behind
+        [300, 266, 232].forEach((rad) => {
+          v.shape(() => { ctx.arc(400, 465, rad, Math.PI, 0); ctx.arc(400, 465, rad - 32, 0, Math.PI, true); ctx.closePath(); });
+        });
+        v.cloud(145, 455, 1.0); v.cloud(655, 455, 1.0);
+        v.star(165, 165, 28); v.star(635, 165, 28);
+        // Horn
+        v.poly([[398, 178], [442, 198], [462, 62]]);
+        v.line(416, 152, 446, 162, 4.5); v.line(430, 120, 454, 128, 4.5);
+        // Flowing mane locks
+        v.ellipse(336, 224, 52, 32, -0.4); v.ellipse(312, 276, 56, 34, -0.2); v.ellipse(302, 336, 58, 34, 0.15);
+        // Neck & chest
+        v.shape(() => { ctx.moveTo(318, 465); ctx.quadraticCurveTo(324, 330, 354, 242); ctx.lineTo(446, 246); ctx.quadraticCurveTo(432, 358, 452, 465); ctx.closePath(); });
+        // Ear
+        v.poly([[372, 196], [356, 124], [404, 176]]);
+        // Head & muzzle
+        v.ellipse(438, 224, 88, 62, 0.12);
+        v.ellipse(508, 242, 38, 34);
+        v.eye(430, 210, 17, 2); v.dot(520, 238, 5);
+        v.smile(505, 250, 16, 4);
+        // Forelock
+        v.ellipse(418, 178, 38, 20, -0.35);
+        v.heart(386, 396, 32);
+      }
+    },
+    /* ---------- Ocean & Nature (9 new) ---------- */
+    {
+      id: 'whale', category: 'nature', title: '🐳 噴水藍鯨', subtitle: '大鯨魚與浪花水柱',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Fountain spray
+        v.shape(() => { ctx.moveTo(356, 192); ctx.bezierCurveTo(335, 118, 275, 118, 252, 145); ctx.quadraticCurveTo(285, 86, 356, 118); ctx.quadraticCurveTo(426, 86, 460, 145); ctx.quadraticCurveTo(436, 118, 376, 192); ctx.closePath(); });
+        v.circle(236, 116, 14); v.circle(476, 116, 14); v.circle(356, 68, 16);
+        // Tail fin
+        v.shape(() => { ctx.moveTo(570, 346); ctx.bezierCurveTo(645, 225, 720, 248, 675, 312); ctx.bezierCurveTo(725, 336, 708, 395, 648, 372); ctx.closePath(); });
+        // Whale body
+        v.shape(() => {
+          ctx.moveTo(156, 368);
+          ctx.bezierCurveTo(156, 198, 495, 185, 595, 328);
+          ctx.bezierCurveTo(568, 425, 360, 448, 156, 368);
+          ctx.closePath();
+        });
+        // Belly stripe bands
+        v.shape(() => { ctx.moveTo(164, 366); ctx.quadraticCurveTo(330, 438, 512, 394); ctx.quadraticCurveTo(340, 352, 164, 366); ctx.closePath(); });
+        v.line(235, 374, 245, 396, 4); v.line(295, 378, 305, 408, 4); v.line(355, 380, 362, 412, 4);
+        // Side fin
+        v.ellipse(382, 392, 54, 24, 0.55);
+        v.eye(264, 308, 18, -2); v.smile(208, 338, 28);
+        // Waves
+        v.shape(() => { ctx.moveTo(-10, 468); ctx.quadraticCurveTo(130, 428, 270, 472); ctx.quadraticCurveTo(420, 512, 560, 468); ctx.quadraticCurveTo(690, 428, 810, 472); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+      }
+    },
+    {
+      id: 'octopus', category: 'nature', title: '🐙 可愛章魚', subtitle: '微笑章魚與海洋泡泡',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        [[145, 150, 26], [202, 102, 16], [648, 138, 24], [692, 198, 16]].forEach(([x, y, r]) => v.circle(x, y, r));
+        // 6 curled tentacles
+        const tents = [
+          [220, 335, 128, 428, 168, 495],
+          [268, 358, 200, 472, 265, 516],
+          [348, 376, 308, 492, 372, 520],
+          [452, 376, 492, 492, 428, 520],
+          [532, 358, 600, 472, 535, 516],
+          [580, 335, 672, 428, 632, 495]
+        ];
+        tents.forEach(([x1, y1, cx, cy, x2, y2]) => {
+          v.shape(() => {
+            ctx.moveTo(x1 - 24, y1);
+            ctx.quadraticCurveTo(cx - 24, cy, x2, y2);
+            ctx.quadraticCurveTo(cx + 24, cy - 22, x1 + 24, y1);
+            ctx.closePath();
+          });
+          v.circle((x1 + x2) * 0.5, (y1 + y2) * 0.5 + 16, 12);
+        });
+        // Head
+        v.ellipse(400, 268, 146, 136);
+        v.circle(312, 205, 22); v.circle(476, 190, 28); v.circle(492, 248, 14);
+        v.eye(348, 284, 24, 2); v.eye(452, 284, 24, -2);
+        v.ellipse(308, 326, 20, 12); v.ellipse(492, 326, 20, 12);
+        v.smile(400, 318, 24);
+      }
+    },
+    {
+      id: 'crab', category: 'nature', title: '🦀 沙灘螃蟹', subtitle: '大鉗子螃蟹與沙灘',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.shape(() => { ctx.moveTo(-10, 480); ctx.quadraticCurveTo(220, 435, 420, 475); ctx.quadraticCurveTo(640, 515, 810, 465); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+        v.circle(680, 118, 42); v.petalRing(680, 118, 8, 64, 13, 6);
+        v.cloud(175, 112, 0.9);
+        // Legs left & right
+        [-1, 1].forEach((s) => {
+          [0, 1, 2].forEach((i) => {
+            v.ellipse(400 + s * (162 + i * 16), 360 + i * 38, 46, 16, s * (0.25 + i * 0.22));
+          });
+        });
+        // Pincer arms & big claws
+        v.ellipse(215, 272, 26, 56, -0.5); v.ellipse(585, 272, 26, 56, 0.5);
+        v.shape(() => { ctx.arc(178, 205, 58, 0.65, Math.PI * 1.95); ctx.lineTo(178, 205); ctx.closePath(); });
+        v.shape(() => { ctx.arc(622, 205, 58, Math.PI * 1.05, Math.PI * 2.35); ctx.lineTo(622, 205); ctx.closePath(); });
+        // Stalk eyes
+        v.rect(334, 182, 18, 72, 8); v.rect(448, 182, 18, 72, 8);
+        v.eye(343, 172, 24, 2); v.eye(457, 172, 24, -2);
+        // Body
+        v.ellipse(400, 348, 148, 102);
+        v.ellipse(400, 392, 88, 38);
+        v.smile(400, 345, 34);
+        // Starfish on sand
+        v.star(150, 528, 38, 16, 5);
+      }
+    },
+    {
+      id: 'cactus', category: 'nature', title: '🌵 微笑仙人掌', subtitle: '盆栽仙人掌與小花',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.cloud(145, 118, 0.9); v.circle(675, 115, 42); v.petalRing(675, 115, 8, 62, 12, 6);
+        v.rect(196, 250, 126, 56, 26); v.rect(196, 175, 56, 112, 26);
+        v.rect(478, 220, 126, 56, 26); v.rect(548, 145, 56, 112, 26);
+        // Main stem
+        v.rect(322, 126, 156, 300, 74);
+        // Blossom on top
+        v.petalRing(400, 110, 6, 30, 18, 12); v.circle(400, 110, 16);
+        // Stripes
+        v.line(362, 160, 362, 378, 4); v.line(438, 160, 438, 378, 4);
+        // Face
+        v.eye(366, 268, 16, 0); v.eye(434, 268, 16, 0); v.smile(400, 294, 20);
+        // Pot
+        v.poly([[278, 422], [522, 422], [488, 558], [312, 558]]);
+        v.rect(256, 388, 288, 40, 12);
+        v.rect(294, 466, 212, 24, 8);
+      }
+    },
+    {
+      id: 'mushroom', category: 'nature', title: '🍄 蘑菇小屋', subtitle: '斑點蘑菇屋與煙囪',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.shape(() => { ctx.moveTo(-10, 505); ctx.quadraticCurveTo(220, 462, 420, 498); ctx.quadraticCurveTo(640, 530, 810, 482); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+        v.cloud(145, 112, 0.9); v.cloud(655, 108, 0.85);
+        // Chimney
+        v.rect(520, 112, 52, 92, 8); v.rect(510, 98, 72, 22, 8);
+        v.circle(576, 68, 20); v.circle(616, 52, 16);
+        // House stem
+        v.shape(() => { ctx.moveTo(272, 310); ctx.quadraticCurveTo(255, 495, 292, 520); ctx.lineTo(508, 520); ctx.quadraticCurveTo(545, 495, 528, 310); ctx.closePath(); });
+        // Door & windows
+        v.shape(() => { ctx.moveTo(358, 520); ctx.lineTo(358, 434); ctx.arc(400, 434, 42, Math.PI, 0); ctx.lineTo(442, 520); ctx.closePath(); });
+        v.circle(424, 470, 8);
+        v.circle(324, 386, 26); v.circle(476, 386, 26);
+        // Cap
+        v.shape(() => { ctx.moveTo(156, 318); ctx.bezierCurveTo(156, 102, 644, 102, 644, 318); ctx.quadraticCurveTo(400, 355, 156, 318); ctx.closePath(); });
+        // Spots
+        [[268, 245, 36], [398, 178, 44], [528, 242, 38], [336, 286, 22], [468, 290, 20]].forEach(([x, y, r]) => v.circle(x, y, r));
+        // Little flowers
+        v.petalRing(142, 488, 5, 20, 12, 9); v.circle(142, 488, 11);
+        v.petalRing(662, 492, 5, 20, 12, 9); v.circle(662, 492, 11);
+      }
+    },
+    {
+      id: 'tulips', category: 'nature', title: '🌷 鬱金香花束', subtitle: '三朵鬱金香與緞帶',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Stems
+        v.rect(386, 240, 28, 168, 8);
+        v.shape(() => { ctx.moveTo(270, 250); ctx.lineTo(395, 405); ctx.lineTo(368, 412); ctx.lineTo(246, 260); ctx.closePath(); });
+        v.shape(() => { ctx.moveTo(530, 250); ctx.lineTo(405, 405); ctx.lineTo(432, 412); ctx.lineTo(554, 260); ctx.closePath(); });
+        // Leaves
+        v.ellipse(275, 355, 28, 76, -0.45); v.ellipse(525, 355, 28, 76, 0.45);
+        // Tulips helper
+        const drawTulip = (cx, cy, s, rot) => {
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(s, s);
+          v.ellipse(0, -18, 34, 62);
+          v.ellipse(-30, 0, 32, 56, -0.25);
+          v.ellipse(30, 0, 32, 56, 0.25);
+          ctx.restore();
+        };
+        drawTulip(242, 205, 0.9, -0.28);
+        drawTulip(558, 205, 0.9, 0.28);
+        drawTulip(400, 165, 1.08, 0);
+        // Vase & bow
+        v.poly([[306, 382], [494, 382], [462, 556], [338, 556]]);
+        v.ellipse(358, 444, 42, 22, -0.25); v.ellipse(442, 444, 42, 22, 0.25);
+        v.circle(400, 444, 20);
+        v.heart(400, 505, 24);
+      }
+    },
+    {
+      id: 'rainbow', category: 'nature', title: '🌈 彩虹與雲朵', subtitle: '五色彩虹與閃亮星星',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // 5 concentric closed rainbow bands
+        [312, 270, 228, 186, 144].forEach((r) => {
+          v.shape(() => { ctx.arc(400, 438, r, Math.PI, 0); ctx.arc(400, 438, r - 40, 0, Math.PI, true); ctx.closePath(); });
+        });
+        v.cloud(148, 438, 1.35); v.cloud(652, 438, 1.35);
+        v.star(165, 128, 34); v.star(638, 122, 32); v.star(400, 405, 28);
+        v.heart(265, 495, 28); v.heart(535, 495, 28);
+      }
+    },
+    {
+      id: 'treehouse', category: 'nature', title: '🌳 大樹與鳥巢', subtitle: '大樹、小鳥與三顆蛋',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.shape(() => { ctx.moveTo(-10, 512); ctx.quadraticCurveTo(220, 472, 420, 506); ctx.quadraticCurveTo(640, 535, 810, 488); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+        // Trunk & branch
+        v.rect(334, 265, 132, 272, 24);
+        v.rect(448, 325, 162, 30, 14);
+        // Canopy puffs
+        v.circle(265, 232, 108); v.circle(535, 232, 108); v.circle(400, 152, 128); v.circle(400, 242, 118);
+        // Trunk hollow
+        v.ellipse(400, 422, 34, 46);
+        // Bird nest & eggs on right branch
+        v.ellipse(542, 294, 16, 22, -0.2); v.ellipse(566, 288, 16, 22); v.ellipse(590, 294, 16, 22, 0.2);
+        v.ellipse(566, 316, 56, 26);
+        // Little bird sitting left
+        v.ellipse(215, 456, 36, 28); v.circle(196, 442, 22); v.poly([[174, 440], [174, 452], [156, 446]]); v.dot(190, 438, 4);
+        // Apples in tree
+        [[302, 198], [412, 138], [488, 212], [358, 248]].forEach(([x, y]) => v.circle(x, y, 22));
+      }
+    },
+    {
+      id: 'sunmoon', category: 'nature', title: '🌞 太陽與月亮', subtitle: '微笑太陽與晚安月亮',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Left: smiling sun
+        v.petalRing(248, 265, 10, 138, 32, 14);
+        v.circle(248, 265, 98);
+        v.eye(212, 248, 16, 0); v.eye(284, 248, 16, 0);
+        v.ellipse(186, 288, 18, 11); v.ellipse(310, 288, 18, 11);
+        v.smile(248, 276, 28);
+        // Right: sleeping crescent moon
+        v.shape(() => { ctx.arc(582, 265, 118, -1.15, 2.15); ctx.quadraticCurveTo(548, 270, 628, 158); ctx.closePath(); });
+        v.star(596, 215, 28); v.star(662, 325, 24); v.star(508, 128, 22);
+        // Dividing clouds below
+        v.cloud(248, 468, 1.15); v.cloud(572, 468, 1.15);
+      }
+    },
+    /* ---------- Vehicles & Space (9 new) ---------- */
+    {
+      id: 'train', category: 'vehicles', title: '🚂 蒸汽小火車', subtitle: '火車頭與車廂',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Smoke puffs
+        v.circle(205, 145, 28); v.circle(265, 108, 36); v.circle(345, 92, 26);
+        // Track bed
+        v.rect(0, 502, 800, 26, 4);
+        [60, 160, 260, 360, 460, 560, 660, 740].forEach((tx) => v.rect(tx, 526, 36, 18, 4));
+        // Rear wagon
+        v.rect(476, 320, 222, 128, 12); v.rect(470, 304, 234, 22, 8);
+        v.rect(504, 344, 68, 56, 8); v.rect(598, 344, 68, 56, 8);
+        // Coupling
+        v.rect(438, 412, 42, 18, 6);
+        // Locomotive
+        v.rect(176, 206, 56, 84, 8); v.rect(162, 186, 84, 26, 8);
+        v.rect(134, 276, 186, 168, 18); v.rect(308, 188, 136, 256, 14);
+        v.rect(294, 170, 164, 24, 10);
+        v.rect(334, 220, 84, 86, 10);
+        v.poly([[134, 384], [134, 444], [78, 444]]);
+        v.rect(180, 276, 24, 168, 6); v.rect(236, 276, 24, 168, 6);
+        // Wheels
+        [188, 286, 386, 526, 646].forEach((wx) => { v.circle(wx, 456, 48); v.circle(wx, 456, 20); });
+      }
+    },
+    {
+      id: 'airplane', category: 'vehicles', title: '✈️ 雙翼小飛機', subtitle: '螺旋槳飛機與雲朵',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.cloud(145, 118, 1.0); v.cloud(658, 135, 0.9); v.cloud(245, 486, 1.05); v.cloud(615, 472, 0.9);
+        // Tail fin
+        v.poly([[158, 278], [132, 186], [218, 212], [254, 286]]);
+        // Fuselage
+        v.ellipse(396, 302, 222, 66);
+        // Cockpit glass & pilot helmet
+        v.shape(() => { ctx.arc(388, 256, 58, Math.PI, 0); ctx.closePath(); });
+        v.circle(388, 240, 22);
+        // Upper & lower wings
+        v.rect(318, 170, 196, 38, 18);
+        v.rect(338, 326, 176, 38, 18);
+        v.rect(370, 208, 18, 120, 6); v.rect(458, 208, 18, 120, 6);
+        // Stripes & window
+        v.circle(285, 298, 22); v.circle(472, 298, 22);
+        // Nose & propeller
+        v.ellipse(620, 302, 28, 42);
+        v.ellipse(646, 222, 14, 62); v.ellipse(646, 382, 14, 62);
+        v.circle(646, 302, 18);
+      }
+    },
+    {
+      id: 'sailboat', category: 'vehicles', title: '⛵ 海洋帆船', subtitle: '帆船、太陽與海鷗',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.circle(668, 118, 48); v.petalRing(668, 118, 8, 72, 14, 7);
+        v.cloud(156, 116, 1.0);
+        // Mast & pennant
+        v.rect(388, 108, 24, 292, 6);
+        v.poly([[412, 112], [516, 134], [412, 156]]);
+        // Sails
+        v.poly([[384, 152], [384, 376], [198, 376]]);
+        v.poly([[416, 174], [416, 376], [588, 376]]);
+        // Hull
+        v.poly([[160, 392], [640, 392], [568, 496], [232, 496]]);
+        v.rect(206, 424, 388, 24, 8);
+        [292, 400, 508].forEach((px) => v.circle(px, 468, 18));
+        // Waves
+        v.shape(() => { ctx.moveTo(-10, 492); ctx.quadraticCurveTo(130, 452, 270, 495); ctx.quadraticCurveTo(420, 535, 560, 490); ctx.quadraticCurveTo(690, 452, 810, 495); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+      }
+    },
+    {
+      id: 'firetruck', category: 'vehicles', title: '🚒 消防車', subtitle: '雲梯消防車與警燈',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.cloud(160, 112, 0.9); v.circle(675, 112, 42);
+        v.rect(0, 496, 800, 104, 0);
+        // Ladder on roof
+        v.rect(118, 212, 340, 48, 8);
+        [152, 206, 260, 314, 368, 422].forEach((lx) => v.rect(lx, 216, 14, 40, 4));
+        // Siren light
+        v.rect(526, 198, 52, 36, 16);
+        // Body & cab
+        v.rect(108, 260, 360, 186, 14);
+        v.shape(() => { ctx.moveTo(468, 232); ctx.lineTo(618, 232); ctx.quadraticCurveTo(668, 232, 680, 298); ctx.lineTo(696, 446); ctx.lineTo(468, 446); ctx.closePath(); });
+        // Cab window & panel doors
+        v.poly([[498, 264], [608, 264], [634, 344], [498, 344]]);
+        v.rect(142, 294, 134, 112, 10); v.rect(302, 294, 134, 112, 10);
+        v.ellipse(684, 392, 14, 22);
+        // Wheels
+        [242, 572].forEach((wx) => { v.circle(wx, 456, 56); v.circle(wx, 456, 26); });
+      }
+    },
+    {
+      id: 'balloon', category: 'vehicles', title: '🎈 條紋熱氣球', subtitle: '彩色熱氣球與雲朵',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.cloud(145, 165, 1.0); v.cloud(658, 215, 0.95); v.cloud(205, 455, 0.9);
+        v.star(632, 102, 26); v.star(165, 325, 22);
+        // Ropes
+        v.line(354, 412, 354, 472, 5); v.line(446, 412, 446, 472, 5);
+        // Basket
+        v.rect(334, 472, 132, 84, 12);
+        v.rect(326, 464, 148, 20, 8);
+        v.line(334, 514, 466, 514, 4); v.line(378, 484, 378, 556, 4); v.line(422, 484, 422, 556, 4);
+        // Balloon envelope with vertical panels
+        v.shape(() => { ctx.moveTo(334, 418); ctx.bezierCurveTo(188, 305, 198, 72, 400, 72); ctx.bezierCurveTo(602, 72, 612, 305, 466, 418); ctx.closePath(); });
+        v.ellipse(400, 240, 120, 168);
+        v.ellipse(400, 240, 62, 168);
+        v.rect(330, 396, 140, 28, 10);
+      }
+    },
+    {
+      id: 'helicopter', category: 'vehicles', title: '🚁 直升機', subtitle: '螺旋槳直升機與白雲',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.cloud(148, 122, 0.9); v.cloud(662, 465, 0.95);
+        // Top rotor mast & blades
+        v.rect(376, 142, 32, 54, 8);
+        v.rect(146, 124, 492, 26, 13);
+        v.circle(392, 137, 18);
+        // Tail boom & tail rotor
+        v.poly([[298, 272], [116, 294], [116, 336], [308, 344]]);
+        v.ellipse(122, 314, 18, 62);
+        // Landing skids
+        v.rect(294, 404, 22, 56, 6); v.rect(476, 404, 22, 56, 6);
+        v.rect(224, 452, 336, 28, 14);
+        // Main fuselage
+        v.ellipse(416, 312, 164, 108);
+        // Windshield & door window
+        v.shape(() => { ctx.moveTo(418, 218); ctx.bezierCurveTo(518, 218, 562, 258, 562, 312); ctx.lineTo(418, 312); ctx.closePath(); });
+        v.rect(318, 254, 78, 68, 12);
+        v.rect(316, 348, 198, 22, 10);
+      }
+    },
+    {
+      id: 'submarine', category: 'vehicles', title: '🤿 黃色潛水艇', subtitle: '潛水艇、魚兒與泡泡',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        [[145, 168, 22], [190, 118, 15], [642, 168, 24], [692, 122, 14]].forEach(([x, y, r]) => v.circle(x, y, r));
+        // Sand floor
+        v.shape(() => { ctx.moveTo(-10, 515); ctx.quadraticCurveTo(220, 480, 420, 512); ctx.quadraticCurveTo(640, 540, 810, 495); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+        // Periscope & conning tower
+        v.rect(384, 110, 26, 102, 8); v.rect(384, 102, 72, 26, 10);
+        v.rect(322, 194, 142, 78, 22);
+        // Tail propeller & fin
+        v.poly([[168, 336], [108, 272], [108, 400]]);
+        v.ellipse(122, 336, 18, 56);
+        // Body capsule
+        v.ellipse(418, 336, 242, 102);
+        v.rect(192, 326, 452, 20, 8);
+        // 3 portholes
+        [308, 418, 528].forEach((px) => { v.circle(px, 336, 42); v.circle(px, 336, 28); });
+      }
+    },
+    {
+      id: 'ufo', category: 'vehicles', title: '🛸 外星飛碟', subtitle: '飛碟、外星寶寶與光束',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.star(150, 138, 32); v.star(658, 132, 30); v.star(128, 345, 22); v.star(680, 365, 22);
+        // Tractor beam
+        v.poly([[326, 338], [474, 338], [588, 548], [212, 548]]);
+        v.star(400, 452, 34); v.circle(336, 496, 16); v.circle(464, 488, 18);
+        // Glass dome & cute alien inside
+        v.shape(() => { ctx.arc(400, 268, 118, Math.PI, 0); ctx.closePath(); });
+        v.rect(370, 184, 8, 32, 4); v.circle(374, 180, 8);
+        v.rect(422, 184, 8, 32, 4); v.circle(426, 180, 8);
+        v.ellipse(400, 238, 46, 38);
+        v.eye(382, 232, 12, 0); v.eye(418, 232, 12, 0); v.smile(400, 248, 12, 4);
+        // Saucer body & rim lights
+        v.ellipse(400, 294, 248, 66);
+        v.ellipse(400, 284, 188, 34);
+        [242, 320, 400, 480, 558].forEach((lx) => v.circle(lx, 314, 18));
+      }
+    },
+    {
+      id: 'astronaut', category: 'vehicles', title: '🧑‍🚀 小太空人', subtitle: '太空人、星旗與月球',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.star(140, 125, 28); v.star(662, 115, 26); v.circle(178, 255, 26);
+        // Moon surface & craters
+        v.shape(() => { ctx.moveTo(-10, 495); ctx.quadraticCurveTo(220, 458, 420, 492); ctx.quadraticCurveTo(640, 522, 810, 480); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+        v.ellipse(156, 542, 46, 18); v.ellipse(668, 536, 52, 20);
+        // Flag
+        v.rect(580, 206, 18, 296, 6);
+        v.rect(598, 212, 138, 86, 8);
+        v.star(666, 255, 28);
+        // Backpack
+        v.rect(284, 268, 232, 138, 28);
+        // Arms & legs
+        v.ellipse(264, 326, 36, 72, 0.52); v.ellipse(536, 326, 36, 72, -0.52);
+        v.rect(322, 396, 62, 108, 24); v.rect(416, 396, 62, 108, 24);
+        v.ellipse(353, 502, 36, 20); v.ellipse(447, 502, 36, 20);
+        // Torso & control panel
+        v.rect(312, 272, 176, 148, 36);
+        v.rect(344, 304, 112, 74, 14);
+        v.circle(368, 340, 13); v.circle(400, 340, 13); v.circle(432, 340, 13);
+        // Helmet & visor
+        v.circle(400, 188, 108);
+        v.ellipse(400, 192, 76, 62);
+        v.ellipse(372, 172, 22, 10, -0.5);
+      }
+    },
+    /* ---------- Food & Sweets (11 new) ---------- */
+    {
+      id: 'cake', category: 'food', title: '🎂 生日蛋糕', subtitle: '雙層奶油蛋糕與蠟燭',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.star(148, 165, 26); v.star(652, 155, 26); v.heart(180, 325, 26); v.heart(625, 315, 26);
+        // Plate
+        v.ellipse(400, 520, 250, 42);
+        // Candles & flames
+        [312, 400, 488].forEach((cx) => {
+          v.rect(cx - 12, 134, 24, 96, 6);
+          v.shape(() => { ctx.moveTo(cx, 72); ctx.quadraticCurveTo(cx + 22, 114, cx, 130); ctx.quadraticCurveTo(cx - 22, 114, cx, 72); ctx.closePath(); });
+        });
+        // Lower & upper cake tiers
+        v.rect(200, 362, 400, 156, 20);
+        v.rect(260, 226, 280, 140, 20);
+        // Wavy frosting drips
+        v.shape(() => {
+          ctx.moveTo(256, 226); ctx.lineTo(544, 226); ctx.lineTo(544, 288);
+          [508, 456, 400, 344, 292].forEach((dx) => { ctx.quadraticCurveTo(dx + 16, 318, dx - 18, 288); });
+          ctx.closePath();
+        });
+        v.shape(() => {
+          ctx.moveTo(196, 362); ctx.lineTo(604, 362); ctx.lineTo(604, 422);
+          [556, 486, 412, 338, 264].forEach((dx) => { ctx.quadraticCurveTo(dx + 18, 454, dx - 22, 422); });
+          ctx.closePath();
+        });
+        // Cherries on lower rim
+        [248, 324, 400, 476, 552].forEach((cx) => v.circle(cx, 356, 20));
+      }
+    },
+    {
+      id: 'icecream', category: 'food', title: '🍦 雙球冰淇淋', subtitle: '脆皮甜筒與雙球霜淇淋',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.star(165, 165, 28); v.star(635, 175, 26); v.heart(190, 395, 28); v.heart(610, 385, 28);
+        // Waffle cone
+        v.poly([[290, 304], [510, 304], [400, 560]]);
+        v.line(326, 382, 474, 382, 4.5); v.line(356, 452, 444, 452, 4.5);
+        v.line(350, 304, 428, 492, 4.5); v.line(450, 304, 372, 492, 4.5);
+        // Lower & upper scoops
+        v.circle(400, 294, 108);
+        v.circle(400, 188, 92);
+        // Dripping scallop rim
+        v.ellipse(322, 306, 28, 22); v.ellipse(376, 314, 30, 24); v.ellipse(432, 314, 30, 24); v.ellipse(478, 306, 28, 22);
+        // Cherry on top
+        v.shape(() => { ctx.moveTo(400, 96); ctx.quadraticCurveTo(432, 52, 468, 68); });
+        v.circle(400, 98, 28);
+        // Sprinkles
+        [[354, 168, 0.5], [438, 158, -0.4], [402, 206, 0.2], [358, 258, -0.3], [448, 262, 0.6]].forEach(([x, y, r]) => v.ellipse(x, y, 13, 6, r));
+      }
+    },
+    {
+      id: 'cupcake', category: 'food', title: '🧁 彩虹杯子蛋糕', subtitle: '奶油漩渦與星星插牌',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.heart(165, 195, 30); v.heart(635, 195, 30); v.star(195, 425, 24); v.star(605, 425, 24);
+        // Wrapper cup
+        v.poly([[236, 344], [564, 344], [512, 550], [288, 550]]);
+        [308, 368, 432, 492].forEach((tx, i) => v.line(tx, 348, 326 + i * 49, 546, 4.5));
+        // Swirled frosting tiers
+        v.ellipse(400, 328, 168, 52);
+        v.ellipse(400, 262, 136, 48);
+        v.ellipse(400, 200, 92, 42);
+        v.shape(() => { ctx.moveTo(352, 196); ctx.quadraticCurveTo(400, 118, 448, 196); ctx.closePath(); });
+        // Star topper
+        v.star(400, 108, 42);
+        // Sprinkles
+        [[312, 254], [400, 254], [488, 254], [356, 322], [444, 322]].forEach(([x, y]) => v.circle(x, y, 12));
+      }
+    },
+    {
+      id: 'donut', category: 'food', title: '🍩 糖霜甜甜圈', subtitle: '糖霜圈圈與彩色糖粒',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.star(140, 140, 26); v.star(660, 145, 26); v.heart(145, 465, 28); v.heart(655, 465, 28);
+        // Outer donut dough
+        v.circle(400, 300, 212);
+        // Wavy frosting glaze ring
+        v.shape(() => {
+          const pts = 12;
+          for (let i = 0; i <= pts; i++) {
+            const a = (i * Math.PI * 2) / pts;
+            const r = i % 2 === 0 ? 196 : 162;
+            const x = 400 + Math.cos(a) * r;
+            const y = 300 + Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+        });
+        // Inner donut hole
+        v.circle(400, 300, 74);
+        // Sprinkles around glaze
+        [[400, 168, 0.2], [502, 208, 0.9], [536, 308, 1.4], [488, 404, 0.5], [398, 434, -0.2], [298, 398, 1.1], [262, 300, 1.6], [304, 204, -0.7]].forEach(([x, y, r]) => v.ellipse(x, y, 18, 9, r));
+      }
+    },
+    {
+      id: 'boba', category: 'food', title: '🧋 珍珠奶茶', subtitle: '大杯珍奶與QQ粉圓',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.heart(180, 200, 30); v.star(625, 195, 28); v.star(195, 420, 22); v.heart(615, 425, 26);
+        // Wide straw
+        v.shape(() => { ctx.moveTo(418, 66); ctx.lineTo(462, 74); ctx.lineTo(430, 224); ctx.lineTo(386, 216); ctx.closePath(); });
+        // Cup body
+        v.poly([[276, 198], [524, 198], [484, 540], [316, 540]]);
+        // Liquid fill band
+        v.shape(() => { ctx.moveTo(286, 278); ctx.quadraticCurveTo(350, 250, 400, 280); ctx.quadraticCurveTo(455, 310, 514, 276); ctx.lineTo(484, 540); ctx.lineTo(316, 540); ctx.closePath(); });
+        // Lid dome
+        v.shape(() => { ctx.arc(400, 198, 124, Math.PI, 0); ctx.closePath(); });
+        v.rect(262, 186, 276, 28, 14);
+        // Cute face on cup
+        v.eye(362, 362, 16, 0); v.eye(438, 362, 16, 0); v.smile(400, 386, 18);
+        // Tapioca pearls
+        [[348, 502], [386, 508], [426, 504], [462, 496], [364, 466], [406, 470], [446, 464]].forEach(([x, y]) => v.circle(x, y, 18));
+      }
+    },
+    {
+      id: 'pizza', category: 'food', title: '🍕 美味披薩', subtitle: '大披薩切片與臘腸',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.star(140, 140, 24); v.star(660, 140, 24);
+        // Crust outer & cheese inner circle
+        v.circle(400, 300, 224);
+        v.circle(400, 300, 184);
+        // Slice divider lines
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 4;
+          v.line(400 - Math.cos(a) * 184, 300 - Math.sin(a) * 184, 400 + Math.cos(a) * 184, 300 + Math.sin(a) * 184, 5);
+        }
+        // Pepperoni slices
+        [[400, 198], [488, 250], [492, 348], [400, 404], [312, 352], [312, 248], [400, 300]].forEach(([x, y]) => v.circle(x, y, 28));
+        // Basil leaves
+        v.ellipse(446, 220, 18, 9, 0.5); v.ellipse(348, 388, 18, 9, -0.4); v.ellipse(354, 212, 18, 9, 0.7);
+      }
+    },
+    {
+      id: 'burger', category: 'food', title: '🍔 微笑漢堡', subtitle: '多層漢堡與起司生菜',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.star(150, 165, 26); v.star(650, 175, 26);
+        // Bottom bun
+        v.rect(206, 444, 388, 74, 32);
+        // Patty
+        v.rect(188, 376, 424, 72, 34);
+        // Cheese triangle melt
+        v.poly([[200, 344], [600, 344], [568, 396], [420, 424], [240, 388]]);
+        // Wavy lettuce
+        v.shape(() => {
+          ctx.moveTo(180, 336);
+          [240, 320, 400, 480, 560, 620].forEach((lx, i) => ctx.quadraticCurveTo(lx - 30, i % 2 === 0 ? 378 : 308, lx, 336));
+          ctx.lineTo(612, 296); ctx.lineTo(188, 296); ctx.closePath();
+        });
+        // Tomato slice
+        v.rect(210, 268, 380, 40, 18);
+        // Top sesame bun
+        v.shape(() => { ctx.moveTo(192, 272); ctx.bezierCurveTo(192, 102, 608, 102, 608, 272); ctx.closePath(); });
+        // Sesame seeds
+        [[300, 178, -0.3], [385, 146, 0.1], [472, 164, 0.4], [532, 212, 0.5], [254, 224, -0.5]].forEach(([x, y, r]) => v.ellipse(x, y, 14, 7, r));
+        v.eye(348, 216, 15, 0); v.eye(452, 216, 15, 0); v.smile(400, 232, 20);
+      }
+    },
+    {
+      id: 'watermelon', category: 'food', title: '🍉 大西瓜切片', subtitle: '多汁西瓜與小籽',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.circle(675, 118, 42); v.petalRing(675, 118, 8, 62, 12, 6);
+        v.cloud(160, 118, 0.9);
+        // Green rind arc
+        v.shape(() => { ctx.moveTo(130, 270); ctx.lineTo(670, 270); ctx.arc(400, 270, 270, 0, Math.PI); ctx.closePath(); });
+        // White pith band
+        v.shape(() => { ctx.moveTo(162, 270); ctx.lineTo(638, 270); ctx.arc(400, 270, 238, 0, Math.PI); ctx.closePath(); });
+        // Red juicy flesh
+        v.shape(() => { ctx.moveTo(188, 270); ctx.lineTo(612, 270); ctx.arc(400, 270, 212, 0, Math.PI); ctx.closePath(); });
+        // Seeds
+        [[278, 338, -0.35], [352, 396, -0.15], [448, 396, 0.15], [522, 338, 0.35], [400, 338, 0]].forEach(([x, y, r]) => v.ellipse(x, y, 10, 18, r));
+        v.eye(338, 326, 14, 0); v.eye(462, 326, 14, 0); v.smile(400, 344, 18);
+      }
+    },
+    {
+      id: 'strawberry', category: 'food', title: '🍓 紅草莓', subtitle: '胖嘟嘟草莓與小花',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.petalRing(165, 225, 5, 28, 16, 12); v.circle(165, 225, 14);
+        v.petalRing(635, 395, 5, 28, 16, 12); v.circle(635, 395, 14);
+        v.heart(632, 168, 32);
+        // Stem
+        v.rect(384, 72, 32, 72, 12);
+        // Berry body
+        v.shape(() => {
+          ctx.moveTo(400, 144);
+          ctx.bezierCurveTo(602, 144, 622, 348, 400, 540);
+          ctx.bezierCurveTo(178, 348, 198, 144, 400, 144);
+          ctx.closePath();
+        });
+        // Leafy crown
+        v.ellipse(308, 152, 68, 28, -0.35); v.ellipse(492, 152, 68, 28, 0.35);
+        v.ellipse(354, 166, 52, 26, -0.7); v.ellipse(446, 166, 52, 26, 0.7);
+        v.ellipse(400, 168, 34, 46);
+        // Seeds
+        [[292, 268], [352, 250], [448, 250], [508, 268], [322, 348], [400, 328], [478, 348], [360, 428], [440, 428], [400, 478]].forEach(([x, y]) => v.ellipse(x, y, 8, 14));
+      }
+    },
+    {
+      id: 'pineapple', category: 'food', title: '🍍 黃金鳳梨', subtitle: '太陽眼鏡帥氣鳳梨',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.cloud(155, 125, 0.9); v.circle(675, 115, 42); v.petalRing(675, 115, 8, 62, 12, 6);
+        // Crown leaves
+        v.poly([[352, 224], [272, 118], [368, 178]]);
+        v.poly([[448, 224], [528, 118], [432, 178]]);
+        v.poly([[364, 212], [400, 68], [436, 212]]);
+        v.poly([[320, 232], [236, 198], [336, 206]]);
+        v.poly([[480, 232], [564, 198], [464, 206]]);
+        // Oval pineapple body
+        v.ellipse(400, 386, 138, 168);
+        // Cross-hatch closed stripes
+        v.line(292, 312, 488, 508, 4.5); v.line(342, 248, 526, 432, 4.5); v.line(268, 382, 428, 542, 4.5);
+        v.line(508, 312, 312, 508, 4.5); v.line(458, 248, 274, 432, 4.5); v.line(532, 382, 372, 542, 4.5);
+        // Cool sunglasses
+        v.rect(288, 336, 98, 56, 20); v.rect(414, 336, 98, 56, 20); v.rect(386, 352, 28, 14, 6);
+        v.smile(400, 422, 30);
+      }
+    },
+    {
+      id: 'sushi', category: 'food', title: '🍣 壽司拼盤', subtitle: '握壽司、花壽司與筷子',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Chopsticks above
+        v.poly([[180, 122], [648, 102], [648, 124], [180, 136]]);
+        v.poly([[180, 162], [648, 146], [648, 168], [180, 176]]);
+        // Wooden geta plate
+        v.rect(112, 438, 576, 56, 14);
+        v.rect(158, 494, 62, 42, 8); v.rect(580, 494, 62, 42, 8);
+        // Left nigiri sushi
+        v.rect(162, 332, 186, 92, 36);
+        v.shape(() => { ctx.moveTo(146, 352); ctx.bezierCurveTo(176, 266, 332, 266, 364, 352); ctx.quadraticCurveTo(255, 378, 146, 352); ctx.closePath(); });
+        v.rect(236, 278, 38, 146, 10);
+        // Center maki roll
+        v.circle(472, 352, 86);
+        v.circle(472, 352, 66);
+        v.circle(472, 352, 30);
+        // Right smaller maki
+        v.circle(612, 384, 56);
+        v.circle(612, 384, 42);
+        v.circle(612, 384, 18);
+      }
+    },
+    /* ---------- Fantasy & Lifestyle (11 new) ---------- */
+    {
+      id: 'castle', category: 'fantasy', title: '🏰 夢幻城堡', subtitle: '童話城堡與飄揚旗幟',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.cloud(145, 118, 0.9); v.cloud(658, 116, 0.9);
+        v.shape(() => { ctx.moveTo(-10, 520); ctx.quadraticCurveTo(400, 492, 810, 520); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+        // Flags
+        v.rect(394, 64, 12, 58, 4); v.poly([[406, 66], [472, 82], [406, 98]]);
+        v.rect(198, 142, 12, 48, 4); v.poly([[210, 144], [262, 158], [210, 172]]);
+        v.rect(590, 142, 12, 48, 4); v.poly([[602, 144], [654, 158], [602, 172]]);
+        // Side towers
+        v.rect(144, 272, 120, 260, 8); v.poly([[124, 272], [284, 272], [204, 176]]);
+        v.rect(536, 272, 120, 260, 8); v.poly([[516, 272], [676, 272], [596, 176]]);
+        // Main center keep
+        v.rect(264, 288, 272, 244, 8);
+        v.rect(318, 212, 164, 88, 8); v.poly([[298, 212], [502, 212], [400, 114]]);
+        // Battlements
+        [274, 326, 378, 430, 482].forEach((bx) => v.rect(bx, 274, 36, 28, 4));
+        // Gate & windows
+        v.shape(() => { ctx.moveTo(334, 532); ctx.lineTo(334, 428); ctx.arc(400, 428, 66, Math.PI, 0); ctx.lineTo(466, 532); ctx.closePath(); });
+        v.line(400, 362, 400, 532, 5);
+        v.circle(204, 336, 22); v.circle(596, 336, 22); v.circle(400, 248, 24);
+      }
+    },
+    {
+      id: 'gift', category: 'fantasy', title: '🎁 禮物盒與氣球', subtitle: '緞帶禮物與三顆氣球',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Balloons
+        v.line(180, 250, 248, 420, 4); v.line(620, 240, 552, 420, 4); v.line(400, 200, 400, 310, 4);
+        v.ellipse(178, 172, 62, 78, -0.15); v.ellipse(622, 164, 62, 78, 0.15); v.ellipse(400, 134, 66, 82);
+        v.star(165, 162, 20); v.heart(622, 160, 22);
+        // Big bow loops
+        v.ellipse(322, 284, 72, 38, -0.35); v.ellipse(478, 284, 72, 38, 0.35);
+        v.circle(400, 294, 28);
+        // Box & lid
+        v.rect(226, 344, 348, 206, 18);
+        v.rect(202, 298, 396, 58, 16);
+        // Vertical & horizontal ribbons
+        v.rect(368, 298, 64, 252, 8);
+        v.rect(226, 424, 348, 48, 8);
+      }
+    },
+    {
+      id: 'crown', category: 'fantasy', title: '👑 寶石皇冠', subtitle: '國王皇冠與閃亮寶石',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.star(140, 150, 30); v.star(660, 150, 30); v.star(400, 96, 26);
+        // Velvet cushion behind base
+        v.ellipse(400, 466, 242, 76);
+        // Crown body
+        v.poly([[186, 456], [148, 206], [278, 304], [400, 150], [522, 304], [652, 206], [614, 456]]);
+        // Tip pearls
+        v.circle(146, 194, 22); v.circle(400, 138, 26); v.circle(654, 194, 22);
+        // Bottom band
+        v.rect(182, 412, 436, 58, 18);
+        // Gems
+        v.ellipse(400, 336, 38, 48); v.circle(268, 356, 26); v.circle(532, 356, 26);
+        v.circle(254, 441, 14); v.circle(328, 441, 14); v.circle(400, 441, 18); v.circle(472, 441, 14); v.circle(546, 441, 14);
+      }
+    },
+    {
+      id: 'robot', category: 'fantasy', title: '🤖 可愛機器人', subtitle: '發條機器人與愛心螢幕',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.star(150, 145, 26); v.star(650, 145, 26);
+        // Antenna
+        v.rect(390, 74, 20, 56, 6); v.circle(400, 68, 20);
+        // Arms & hands
+        v.rect(184, 308, 108, 42, 16); v.circle(172, 329, 32);
+        v.rect(508, 308, 108, 42, 16); v.circle(628, 329, 32);
+        // Legs & boots
+        v.rect(318, 452, 56, 78, 14); v.rect(426, 452, 56, 78, 14);
+        v.rect(296, 514, 96, 40, 18); v.rect(408, 514, 96, 40, 18);
+        // Ears
+        v.rect(260, 174, 34, 62, 12); v.rect(506, 174, 34, 62, 12);
+        // Body
+        v.rect(282, 286, 236, 176, 28);
+        v.rect(322, 318, 156, 98, 16);
+        v.heart(400, 366, 28);
+        v.circle(348, 436, 12); v.circle(400, 436, 12); v.circle(452, 436, 12);
+        // Head
+        v.rect(288, 122, 224, 158, 32);
+        v.eye(348, 192, 24, 0); v.eye(452, 192, 24, 0);
+        v.rect(354, 234, 92, 24, 10);
+      }
+    },
+    {
+      id: 'teddy', category: 'fantasy', title: '🧸 泰迪熊', subtitle: '領結泰迪熊與縫線肚皮',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.heart(165, 175, 34); v.heart(635, 175, 34);
+        // Arms & legs
+        v.ellipse(278, 362, 48, 86, 0.52); v.ellipse(522, 362, 48, 86, -0.52);
+        v.ellipse(314, 492, 54, 44, -0.2); v.ellipse(486, 492, 54, 44, 0.2);
+        v.circle(314, 492, 24); v.circle(486, 492, 24);
+        // Body & tummy patch
+        v.ellipse(400, 404, 114, 108);
+        v.ellipse(400, 412, 68, 72);
+        // Bowtie
+        v.poly([[352, 302], [400, 326], [352, 350]]); v.poly([[448, 302], [400, 326], [448, 350]]); v.circle(400, 326, 16);
+        // Ears
+        v.circle(306, 128, 44); v.circle(494, 128, 44);
+        v.circle(306, 128, 22); v.circle(494, 128, 22);
+        // Head & snout
+        v.ellipse(400, 224, 116, 98);
+        v.ellipse(400, 258, 48, 36);
+        v.eye(354, 206, 16, 0); v.eye(446, 206, 16, 0);
+        v.ellipse(400, 244, 18, 12); v.dot(400, 244, 8);
+        v.smile(400, 254, 18);
+      }
+    },
+    {
+      id: 'magichat', category: 'fantasy', title: '🎩 魔法帽與魔杖', subtitle: '星星魔術帽與發光魔杖',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.star(165, 165, 34); v.star(635, 155, 32); v.star(235, 445, 24); v.star(625, 435, 28);
+        // Magic wand crossing diagonally
+        ctx.save(); ctx.translate(540, 340); ctx.rotate(0.55);
+        v.rect(-14, -135, 28, 270, 10);
+        v.rect(-14, -135, 28, 60, 8);
+        ctx.restore();
+        v.star(608, 212, 36);
+        // Hat cone & brim
+        v.ellipse(362, 428, 198, 56);
+        v.poly([[250, 418], [474, 418], [398, 108], [326, 108]]);
+        v.rect(256, 362, 212, 50, 12);
+        v.star(362, 386, 26); v.star(362, 228, 30);
+        v.circle(324, 302, 16); v.circle(404, 308, 14);
+      }
+    },
+    {
+      id: 'xmastree', category: 'fantasy', title: '🎄 聖誕樹', subtitle: '裝飾聖誕樹與禮物盒',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.star(150, 145, 24); v.star(650, 155, 24);
+        // Trunk & gifts
+        v.rect(368, 456, 64, 96, 8);
+        v.rect(198, 466, 112, 86, 12); v.rect(242, 466, 24, 86, 4);
+        v.rect(490, 476, 116, 76, 12); v.rect(536, 476, 24, 76, 4);
+        // 3 evergreen tiers
+        v.poly([[400, 290], [192, 466], [608, 466]]);
+        v.poly([[400, 200], [234, 356], [566, 356]]);
+        v.poly([[400, 118], [282, 250], [518, 250]]);
+        // Star topper
+        v.star(400, 96, 48);
+        // Ornaments
+        [[354, 216], [446, 218], [312, 318], [400, 308], [488, 318], [284, 424], [362, 418], [438, 418], [516, 424]].forEach(([x, y]) => v.circle(x, y, 20));
+      }
+    },
+    {
+      id: 'snowman', category: 'fantasy', title: '⛄ 可愛雪人', subtitle: '戴帽雪人與雪花',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.shape(() => { ctx.moveTo(-10, 520); ctx.quadraticCurveTo(220, 488, 420, 515); ctx.quadraticCurveTo(640, 540, 810, 502); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+        [[140, 155, 18], [192, 255, 14], [652, 148, 20], [612, 286, 15]].forEach(([x, y, r]) => v.circle(x, y, r));
+        // Twig arms
+        v.line(288, 368, 178, 306, 10); v.line(212, 326, 192, 288, 8);
+        v.line(512, 368, 622, 306, 10); v.line(588, 326, 608, 288, 8);
+        // Bottom & top snowballs
+        v.circle(400, 428, 122);
+        v.circle(400, 250, 90);
+        // Scarf
+        v.rect(322, 316, 156, 32, 14); v.rect(424, 342, 36, 94, 12);
+        // Buttons
+        [388, 434, 480].forEach((by) => v.circle(400, by, 14));
+        // Eyes & carrot nose
+        v.eye(366, 232, 14, 0); v.eye(434, 232, 14, 0);
+        v.poly([[398, 250], [398, 272], [462, 264]]);
+        // Top hat
+        v.rect(306, 152, 188, 26, 12);
+        v.rect(338, 68, 124, 92, 12);
+        v.rect(338, 132, 124, 22, 6);
+      }
+    },
+    {
+      id: 'pumpkin', category: 'fantasy', title: '🎃 微笑南瓜燈', subtitle: '萬聖節可愛南瓜',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        v.star(150, 145, 30); v.star(650, 145, 30); v.circle(185, 290, 18); v.circle(615, 290, 18);
+        // Curved stem
+        v.poly([[372, 180], [428, 180], [448, 86], [398, 86]]);
+        // Leaf
+        v.ellipse(342, 168, 52, 24, -0.35);
+        // Ribbed pumpkin lobes
+        v.ellipse(268, 354, 118, 168);
+        v.ellipse(532, 354, 118, 168);
+        v.ellipse(336, 354, 112, 178);
+        v.ellipse(464, 354, 112, 178);
+        v.ellipse(400, 354, 92, 184);
+        // Friendly carved face
+        v.poly([[306, 318], [362, 318], [334, 270]]);
+        v.poly([[438, 318], [494, 318], [466, 270]]);
+        v.poly([[384, 356], [416, 356], [400, 330]]);
+        v.shape(() => { ctx.moveTo(298, 396); ctx.quadraticCurveTo(400, 476, 502, 396); ctx.quadraticCurveTo(400, 424, 298, 396); ctx.closePath(); });
+      }
+    },
+    {
+      id: 'camping', category: 'fantasy', title: '⛺ 星空露營', subtitle: '帳篷、營火與松樹',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Moon & stars
+        v.shape(() => { ctx.arc(650, 128, 46, -1.1, 2.2); ctx.quadraticCurveTo(632, 134, 670, 86); ctx.closePath(); });
+        v.star(160, 118, 28); v.star(385, 96, 22);
+        // Ground
+        v.shape(() => { ctx.moveTo(-10, 488); ctx.quadraticCurveTo(250, 462, 500, 488); ctx.quadraticCurveTo(680, 506, 810, 478); ctx.lineTo(810, 610); ctx.lineTo(-10, 610); ctx.closePath(); });
+        // Pine trees background
+        v.rect(122, 412, 36, 80, 6); v.poly([[140, 224], [62, 418], [218, 418]]); v.poly([[140, 162], [82, 304], [198, 304]]);
+        v.rect(642, 412, 36, 80, 6); v.poly([[660, 240], [588, 418], [732, 418]]);
+        // Tent
+        v.poly([[326, 224], [176, 500], [476, 500]]);
+        v.poly([[326, 336], [268, 500], [384, 500]]);
+        v.poly([[326, 224], [362, 224], [520, 500], [476, 500]]);
+        // Campfire logs & flames
+        v.rect(500, 492, 124, 24, 10);
+        v.shape(() => { ctx.moveTo(562, 386); ctx.bezierCurveTo(618, 434, 608, 496, 562, 496); ctx.bezierCurveTo(516, 496, 506, 434, 562, 386); ctx.closePath(); });
+        v.shape(() => { ctx.moveTo(562, 428); ctx.bezierCurveTo(590, 456, 584, 494, 562, 494); ctx.bezierCurveTo(540, 494, 534, 456, 562, 428); ctx.closePath(); });
+      }
+    },
+    {
+      id: 'guitar', category: 'fantasy', title: '🎸 吉他與音符', subtitle: '木吉他與快樂音符',
+      draw(ctx) {
+        const v = makeVecHelper(ctx);
+        // Closed musical notes floating
+        const drawNote = (nx, ny) => {
+          v.ellipse(nx, ny, 22, 16, -0.3);
+          v.rect(nx + 14, ny - 76, 12, 76, 4);
+          v.poly([[nx + 20, ny - 76], [nx + 64, ny - 60], [nx + 64, ny - 40], [nx + 20, ny - 54]]);
+        };
+        drawNote(162, 250);
+        drawNote(612, 212);
+        v.star(632, 435, 28); v.heart(166, 432, 30);
+        // Guitar tilted slightly for charm
+        ctx.save(); ctx.translate(400, 315); ctx.rotate(0.45);
+        // Neck & headstock
+        v.rect(-22, -238, 44, 188, 6);
+        v.rect(-34, -296, 68, 66, 12);
+        [-20, 20].forEach((py) => { v.circle(-44, -278 + (py > 0 ? 28 : 0), 8); v.circle(44, -278 + (py > 0 ? 28 : 0), 8); });
+        // Upper & lower bouts
+        v.circle(0, -18, 92);
+        v.circle(0, 108, 126);
+        // Smooth waist & soundhole
+        v.circle(0, 18, 42);
+        v.rect(-56, 104, 112, 24, 8);
+        ctx.restore();
+      }
     }
   ];
 
+  const templateThumbCache = new Map();
+  const thumbPreviewCanvas = document.createElement('canvas');
+  thumbPreviewCanvas.width = 240;
+  thumbPreviewCanvas.height = 180;
+  const thumbPreviewCtx = thumbPreviewCanvas.getContext('2d');
+
   function renderTemplatePreviewDataUrl(template) {
-    const c = document.createElement('canvas');
-    c.width = 800;
-    c.height = 600;
-    const ctx = c.getContext('2d');
+    if (templateThumbCache.has(template.id)) {
+      return templateThumbCache.get(template.id);
+    }
+    const ctx = thumbPreviewCtx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, 800, 600);
+    ctx.fillRect(0, 0, 240, 180);
+    ctx.save();
+    ctx.scale(240 / 800, 180 / 600);
     template.draw(ctx);
-    return c.toDataURL('image/png');
+    ctx.restore();
+    const url = thumbPreviewCanvas.toDataURL('image/png');
+    templateThumbCache.set(template.id, url);
+    return url;
   }
 
   /**
@@ -3460,14 +4797,43 @@
   }
 
   function renderGalleryModal() {
+    // Update heading with total template count
+    if (dom.builtinGalleryHeading) {
+      dom.builtinGalleryHeading.textContent = `內建向量黑白著色圖案（${BUILTIN_TEMPLATES.length}張）`;
+    }
+
+    // Category filter pills
+    dom.galleryCategoryBar.innerHTML = '';
+    GALLERY_CATEGORIES.forEach((cat) => {
+      const count = cat.id === 'all'
+        ? BUILTIN_TEMPLATES.length
+        : BUILTIN_TEMPLATES.filter((t) => t.category === cat.id).length;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'gallery-cat-btn' + (AppState.galleryCategory === cat.id ? ' is-active' : '');
+      btn.textContent = `${cat.label}（${count}）`;
+      btn.addEventListener('click', () => {
+        AppState.galleryCategory = cat.id;
+        renderGalleryModal();
+        playSfx('tap');
+      });
+      dom.galleryCategoryBar.appendChild(btn);
+    });
+
+    // Filtered template cards (using cached 240x180 thumbnails)
+    const filteredTemplates = AppState.galleryCategory === 'all'
+      ? BUILTIN_TEMPLATES
+      : BUILTIN_TEMPLATES.filter((t) => t.category === AppState.galleryCategory);
+
     dom.builtinTemplateGrid.innerHTML = '';
-    BUILTIN_TEMPLATES.forEach((tpl) => {
+    filteredTemplates.forEach((tpl) => {
       const card = document.createElement('div');
       card.className = 'gallery-card';
       const thumbWrap = document.createElement('div');
       thumbWrap.className = 'gallery-thumb-wrap';
       const img = document.createElement('img');
       img.alt = tpl.title;
+      img.loading = 'lazy';
       img.src = renderTemplatePreviewDataUrl(tpl);
       thumbWrap.appendChild(img);
 

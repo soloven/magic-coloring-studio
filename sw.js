@@ -1,4 +1,4 @@
-const CACHE_NAME = 'magic-coloring-studio-v1';
+const CACHE_NAME = 'magic-coloring-studio-v2';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
